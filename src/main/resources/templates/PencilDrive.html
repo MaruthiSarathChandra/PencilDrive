@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="pencildrive-version" content="v7.13-multipart-fix" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="PencilDrive — cloud file management workspace" />
@@ -1136,6 +1137,7 @@
     
 /* V4 — dense organization group gallery & spring-style floating people island */
 body.group-page .hero {margin-bottom:16px;gap:12px}
+body.group-page .hero-actions {display:none!important}
 body.group-page .hero h1 {font-size:clamp(28px,3.2vw,42px);max-width:800px;line-height:1.05}
 body.group-page .hero p {margin-top:8px;font-size:13px;line-height:1.4}
 body.group-page .eyebrow {margin-bottom:6px}
@@ -1193,6 +1195,185 @@ body.group-page .section {margin-top:19px}
 .people-island-footer button {border:0;background:transparent;color:var(--accent-dark);font:700 10px 'Courier New',monospace;cursor:pointer}
 @media(max-width:650px){.group-grid{grid-template-columns:repeat(auto-fill,minmax(195px,1fr))}.group-tile{padding:12px;min-height:105px}.group-tools{gap:12px}.group-gallery-meta{width:100%}.people-island{top:66px;border-radius:20px}.people-island-header{padding-top:25px}.workspace-people{gap:9px}}
 @media(prefers-reduced-motion:reduce){.people-island,.people-island.open{transition:none;transform:translate(-50%,0)}}
+
+
+/* V7.8 — Spring-like floating invitation sheet. Above People (115), below confirmations (150). */
+#addMemberModal.invite-stack-layer {
+  z-index: 135;
+  display: none;
+  place-items: unset;
+  padding: 0;
+  background: rgba(34,30,25,.13);
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
+}
+#addMemberModal.invite-stack-layer.open { display: block; }
+#addMemberModal .invite-card { position:relative; max-height:min(85vh,680px); overflow:auto; }
+#addMemberModal.invite-stack-layer .invite-card {
+  position: absolute;
+  top: clamp(76px, 12vh, 128px);
+  left: calc(50% + 30px);
+  width: min(440px, calc(50vw - 52px));
+  max-height: calc(100dvh - 110px);
+  padding: 24px;
+  background: #fffdf8;
+  border: 1px solid rgba(119,86,62,.24);
+  border-radius: 25px;
+  box-shadow: 0 38px 90px rgba(34,28,24,.30), 0 6px 14px rgba(34,28,24,.08);
+  transform-origin: 10% 10%;
+  animation: pencildrive-invite-park .42s cubic-bezier(.21,1.3,.32,1) both;
+}
+@keyframes pencildrive-invite-park {
+  from { opacity:0; transform:translate(35px,21px) scale(.90); filter:blur(3px); }
+  to { opacity:1; transform:translate(0,0) scale(1); filter:blur(0); }
+}
+.people-island.open.invite-companion {
+  left:calc(50% - 250px);
+  opacity:.92;
+  transform:translate(-50%,0) scale(.975);
+  transition:left .34s cubic-bezier(.2,1,.3,1), opacity .3s ease, transform .34s ease;
+}
+.invite-card-top { display:flex; align-items:start; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.invite-card-kicker { display:block; font:700 10px 'Courier New',monospace; letter-spacing:.14em; color:var(--accent-dark); margin-bottom:7px; }
+.invite-card-icon { flex:0 0 42px; width:42px; height:42px; border-radius:14px; display:grid; place-items:center; font-size:21px; color:var(--accent-dark); background:#f4e1d6; }
+.invite-card .helper-text { font:11px/1.6 'Courier New',monospace; color:var(--ink-soft); }
+.invite-card .member-editor { max-height:260px; overflow:auto; }
+.invite-card .modal-buttons { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:22px; }
+.invite-card .modal-buttons button { white-space:nowrap; }
+.invite-card .invite-error { margin:12px 0 0; padding:11px 12px; border:1px solid #e4b5ad; background:#fff0ed; border-radius:10px; color:#8d342d; font:11px/1.6 'Courier New',monospace; overflow-wrap:anywhere; }
+.invite-card .invite-error[hidden] { display:none; }
+@media (max-width:1080px) {
+  .people-island.open.invite-companion { left:50%; transform:translate(-50%,8px) scale(.97); opacity:.60; }
+  #addMemberModal.invite-stack-layer .invite-card { top:clamp(100px,15vh,175px); left:50%; width:min(460px,calc(100vw - 28px)); transform-origin:center top; animation:pencildrive-invite-mobile .4s cubic-bezier(.2,1.15,.3,1) both; }
+  @keyframes pencildrive-invite-mobile {from{opacity:0;transform:translate(-50%,25px) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+}
+@media (max-width:520px) {
+  #addMemberModal.invite-stack-layer .invite-card { top:90px; max-height:calc(100dvh - 102px); padding:19px; }
+  .invite-card .modal-buttons { justify-content:stretch; }
+  .invite-card .modal-buttons button { flex:1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #addMemberModal.invite-stack-layer .invite-card { animation:none !important; transform:translate(0,0); opacity:1; }
+  .people-island.open.invite-companion { transition:none; }
+}
+
+/* V5 — bespoke confirmation dialog with accessible focus handling. */
+.action-confirm-layer {z-index:150;background:rgba(29,25,22,.53);backdrop-filter:blur(10px)}
+.action-confirm-card {width:min(470px,100%);padding:29px;border:1px solid rgba(125,62,44,.15);border-radius:27px;
+  background:radial-gradient(circle at 100% 0%,rgba(189,91,52,.09),transparent 44%),#fffdf8;
+  box-shadow:0 32px 90px rgba(35,28,23,.29);position:relative;overflow:hidden;
+  animation:pd-confirm-pop 320ms cubic-bezier(.2,1.25,.35,1) both}
+@keyframes pd-confirm-pop {from{opacity:0;transform:translateY(20px) scale(.94)} to{opacity:1;transform:translateY(0) scale(1)}}
+.action-confirm-eyebrow {display:flex;align-items:center;gap:10px;font:700 10px 'Courier New',monospace;
+  text-transform:uppercase;letter-spacing:.16em;color:#9b543d;margin-bottom:17px}
+.action-confirm-symbol {width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
+  background:#fbeae5;color:#9e433c;border:1px solid #f2d6ce;font-size:22px;box-shadow:0 8px 19px rgba(154,57,52,.10)}
+.action-confirm-heading {display:flex;align-items:center;gap:14px;margin-bottom:17px}
+.action-confirm-card h2 {margin:0;font:500 clamp(24px,4vw,29px)/1.15 Georgia,serif;color:#29231e;letter-spacing:-.03em}
+.action-confirm-person {display:flex;align-items:center;gap:12px;padding:14px 15px;border-radius:15px;
+  background:#f6efe7;border:1px solid #e6d9cd;margin-bottom:17px;min-width:0}
+.action-confirm-person-mark {width:39px;height:39px;display:grid;place-items:center;flex:0 0 auto;
+  border-radius:12px;background:#e2e9e3;color:#426b58;font:700 19px 'Courier New',monospace}
+.action-confirm-person-copy {min-width:0;display:grid;gap:4px}
+.action-confirm-person-copy strong {font:700 13px 'Courier New',monospace;overflow-wrap:anywhere;color:#29231e}
+.action-confirm-person-copy span {font:11px 'Courier New',monospace;color:#796c61;overflow-wrap:anywhere}
+.action-confirm-description {color:#6d655d!important;margin:0 0 20px!important;font:13px/1.65 'Courier New',monospace!important}
+.action-confirm-actions {display:flex;justify-content:flex-end;gap:11px;padding-top:17px;border-top:1px solid #e9dfd2}
+.action-confirm-actions button {min-height:43px;border-radius:11px;padding:0 18px;font:700 12px 'Courier New',monospace;transition:transform .16s,box-shadow .16s}
+.action-confirm-actions button:hover:not(:disabled){transform:translateY(-1px)}
+.action-confirm-cancel {color:#39332d;background:#fffaf3;border:1px solid #dcd1c5}
+.action-confirm-danger {color:#fff;background:#a8473e;border:1px solid #a8473e;box-shadow:0 7px 16px rgba(168,71,62,.19)}
+.action-confirm-actions button:disabled {opacity:.62;cursor:wait}
+.action-confirm-error {padding:10px 12px;border-radius:10px;border:1px solid #eab4ad;background:#fff0ee;
+  color:#9e3532;font:11px/1.55 'Courier New',monospace;margin:0 0 15px;overflow-wrap:anywhere}
+.action-confirm-error[hidden]{display:none}
+.action-confirm-actions button:focus-visible{outline:3px solid #c88257;outline-offset:3px}
+@media(max-width:520px){.action-confirm-card{padding:22px}.action-confirm-actions button{flex:1;padding:0 8px}}
+@media(prefers-reduced-motion:reduce){.action-confirm-card{animation:none!important}}
+
+
+/* V6: authenticated file preview. Uses the same PencilDrive surfaces as V5. */
+.file-preview-layer { z-index: 105; padding: 24px; }
+.file-preview-dialog { width:min(1120px,96vw); height:min(790px,91vh); min-height:300px; display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--border); border-radius:22px; background:var(--surface-strong); box-shadow:0 26px 80px rgba(25,22,17,.25); }
+.file-preview-header { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:18px 23px; border-bottom:1px solid var(--border); }
+.file-preview-heading { display:flex; align-items:center; gap:14px; flex:1 1 auto; min-width:0; }
+.file-preview-heading > div { min-width:0; flex:1 1 auto; }
+.file-preview-symbol { display:grid; place-items:center; flex:0 0 41px; height:41px; border-radius:13px; background:var(--accent-soft); color:var(--accent-dark); }
+.file-preview-heading h2 { margin:0 0 4px; font-size:19px; font-weight:600; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.file-preview-heading p { margin:0; font:11px 'Courier New',monospace; color:var(--ink-soft); }
+.file-preview-actions { display:flex; gap:8px; align-items:center; flex:0 0 auto; }
+.file-preview-close { display:grid; place-items:center; width:42px; height:42px; font-size:25px; border:1px solid var(--border); border-radius:11px; background:var(--surface); }
+.file-preview-stage { flex:1; min-height:0; display:grid; place-items:center; overflow:auto; background:#e9e6e0; position:relative; }
+.file-preview-stage iframe { width:100%; height:100%; border:0; background:white; }
+.file-preview-stage img { max-width:100%; max-height:100%; object-fit:contain; }
+.file-preview-stage video { max-width:100%; max-height:100%; }
+.file-preview-stage audio { width:min(480px,90%); }
+.file-preview-stage.pencildrive-docx-mode { display:block; padding:0; overflow:auto; background:#e9e6e0; }
+.pencildrive-docx-scroll { box-sizing:border-box; width:100%; min-height:100%; padding:22px 12px 38px; overflow:auto; }
+.pencildrive-docx-scroll .pencildrive-docx-wrapper { background:transparent; padding:0; }
+.pencildrive-docx-scroll section.pencildrive-docx { margin:0 auto 20px; background:#fff; box-shadow:0 8px 24px rgba(33,31,28,.14); }
+@media (max-width:640px) { .pencildrive-docx-scroll {padding:12px 6px;} }
+.file-preview-stage pre { align-self:stretch; justify-self:stretch; white-space:pre-wrap; overflow-wrap:anywhere; margin:0; padding:24px; font:13px/1.65 'Courier New',monospace; color:var(--ink); background:var(--surface-strong); }
+.file-preview-message { max-width:520px; padding:30px; text-align:center; color:var(--ink-soft); font:13px/1.7 'Courier New',monospace; }
+.file-preview-message strong { display:block; margin-bottom:9px; font:600 20px Georgia,serif; color:var(--ink); }
+.file-preview-footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:12px 22px; border-top:1px solid var(--border); color:var(--ink-soft); font:10px/1.5 'Courier New',monospace; }
+.file-name strong.file-preview-link { cursor:pointer; }
+.file-name strong.file-preview-link:hover { color:var(--accent-dark); text-decoration:underline; }
+@media (max-width: 640px) { .file-preview-layer { padding:8px; } .file-preview-dialog { width:100%;height:92vh; } .file-preview-header { padding:12px;gap:9px; } .file-preview-heading h2 { max-width:40vw; } .file-preview-actions .secondary-button { font-size:10px;padding:0 9px; } .file-preview-footer span:last-child{display:none} }
+
+
+/* V7.2: direct page jump in group gallery toolbar. */
+.group-jump-divider{height:24px;border-left:1px solid var(--border);margin:0 2px}
+.group-page-jump{display:flex;gap:5px;align-items:center;margin:0}
+.group-page-jump input{min-width:0;width:78px;height:36px;padding:0 8px;border:1px solid var(--border);border-radius:10px;background:var(--surface-strong);color:var(--ink);font:11px 'Courier New',monospace}
+.group-page-jump button{min-height:36px;padding:0 10px;font-size:11px}
+#groupPageSelect{min-width:68px;max-width:104px;height:36px}
+.group-gallery-meta :is(select,input,button):disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:780px){.group-gallery-meta{row-gap:10px}.group-jump-divider{display:none}.group-page-jump{flex:0 0 auto}}
+
+/* V7.3: consistent source selector for create-group flow. */
+.create-source-fieldset{border:1px solid var(--border);border-radius:13px;margin:17px 0 5px;padding:12px 13px 10px;min-width:0;background:rgba(255,255,255,.28)}
+.create-source-fieldset legend{padding:0 5px}
+.create-source-choices{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.create-source-choice{display:flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:10px;padding:9px 11px;background:var(--surface-strong);font:11px "Courier New",monospace;cursor:pointer}
+.create-source-choice:has(input:checked){background:var(--accent-soft);color:var(--accent-dark);border-color:rgba(189,91,52,.5)}
+.create-source-choice input{accent-color:var(--accent-dark)}
+.create-source-fieldset [hidden]{display:none!important}
+.create-source-fieldset .helper-text{margin:7px 0 3px;font-size:10px}
+#createGroupUploadInput{min-height:48px}
+#createGroupUploadStatus{overflow-wrap:anywhere}
+
+/* V7.9 — Group-file permission editor; visually separate from member-level access. */
+.group-permission-action { border-top:1px solid var(--border); margin-top:5px; padding-top:13px; }
+.permission-masthead { display:flex; gap:13px; align-items:center; margin-bottom:16px; }
+.permission-masthead-icon {display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:14px;background:#efe2d4;color:#a84c2a;font-size:21px;}
+.permission-masthead h2 {margin:0 0 4px;}
+.permission-masthead p {margin:0;font:11px/1.6 'Courier New',monospace;color:var(--ink-soft);}
+.permission-file-name {padding:13px 14px;border-radius:12px;background:var(--surface-muted);font-weight:700;font-size:13px;overflow-wrap:anywhere;margin-bottom:14px;}
+.permission-editor .form-label {display:block;margin-bottom:8px;}
+.permission-editor select.form-input {cursor:pointer;}
+.permission-info {border-radius:12px;background:#f4ede2;border:1px solid #e5d7c2;padding:12px 14px;font:11px/1.6 'Courier New',monospace;color:#655b4e;margin-top:14px;}
+.permission-info strong {color:#554436;}
+.permission-access-description {margin:10px 0 0;padding:10px 12px;border:1px solid #e5d7c2;border-radius:9px;background:#f8f3ea;color:#655b4e;font:11px/1.55 'Courier New',monospace;}
+.permission-error {border:1px solid #e6b2aa;background:#fff1ed;color:#993c32;border-radius:9px;padding:10px 12px;margin-top:13px;font:11px/1.5 'Courier New',monospace;}
+.permission-error[hidden] {display:none;}
+.permission-editor .modal-buttons {margin-top:24px;}
+@media(max-width:560px){ .permission-masthead {align-items:flex-start;} .permission-editor .modal-buttons button {flex:1;} }
+
+/* V7.13: group-only upload controls and terminal preview */
+.group-upload-dialog {max-width:520px;}
+.group-upload-dialog .permission-masthead {margin-bottom:16px;}
+.group-upload-dialog .form-label {display:block;margin-top:15px;margin-bottom:8px;}
+.group-upload-dialog input[type=file] {height:auto;min-height:52px;padding:12px;cursor:pointer;width:100%;}
+.group-upload-dialog select.form-input {width:100%;cursor:pointer;}
+.group-upload-dialog .modal-buttons {margin-top:23px;}
+.terminal-preview-dialog {max-width:580px;}
+.terminal-preview-surface {margin:20px 0;background:#222420;color:#eee7d6;border:1px solid #424c42;border-radius:13px;padding:22px;font:12px/1.9 'Courier New',monospace;min-height:170px;white-space:normal;}
+.terminal-preview-surface .terminal-muted {color:#b6b1a7;line-height:1.6;}
+.terminal-green {color:#85c995;}
+.terminal-cursor {color:#f2dcc0;}
+@media(max-width:650px){.workspace-actions .secondary-button {flex:1 1 auto;}.group-upload-dialog{width:min(94vw,520px);}}
+
 </style>
 </head>
 
@@ -1341,13 +1522,25 @@ body.group-page .section {margin-top:19px}
       <button class="new-button group-create-button" type="button" id="openCreateGroup">＋ New group</button>
     </div>
     <div class="group-tools">
-      <label class="search-wrap group-search-wrap"><span class="search-icon">⌕</span><input id="groupSearch" type="search" placeholder="Find a group or member…" aria-label="Search groups or members" /></label>
-      <div class="group-gallery-meta"><label for="groupSort">Sort</label><select id="groupSort" aria-label="Sort group cards"><option value="recent">Recently opened</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option></select><span class="section-meta" id="groupsCount">Loading groups…</span><button class="secondary-button" id="refreshGroups" type="button" aria-label="Refresh groups from server">↻ Refresh groups</button></div>
+      <label class="search-wrap group-search-wrap"><span class="search-icon">⌕</span><input id="groupSearch" type="search" placeholder="Search this page: name, member or group UUID…" aria-label="Search groups or members" /></label>
+      <div class="group-gallery-meta">
+        <label for="groupSort">Sort</label>
+        <select id="groupSort" aria-label="Sort group cards"><option value="recent">Recently opened</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option></select>
+        <div class="group-jump-divider" aria-hidden="true"></div>
+        <label for="groupPageSelect">Page</label>
+        <select id="groupPageSelect" aria-label="Jump directly to a group page" title="Select a page to request from the server (page availability is not known)"><option value="0">1</option></select>
+        <form id="groupPageJumpForm" class="group-page-jump" aria-label="Go to any group page">
+          <input id="groupPageNumber" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="Page #" aria-label="Enter a group page number" required />
+          <button id="groupPageGo" class="secondary-button" type="submit">Go</button>
+        </form>
+        <span class="section-meta" id="groupsCount">Loading groups…</span>
+        <button class="secondary-button" id="refreshGroups" type="button" aria-label="Refresh groups from server">↻ Refresh groups</button>
+      </div>
     </div>
     <p class="helper-text group-status" id="groupListStatus" aria-live="polite">Loading your groups from PencilDrive…</p>
     <div class="group-grid" id="groupCards" aria-live="polite"></div>
     <div class="group-page-controls" id="groupPageControls" hidden><button class="secondary-button" id="previousGroups" type="button">← Previous</button><span class="section-meta" id="groupPageIndicator">Page 1</span><button class="secondary-button" id="nextGroups" type="button">Next →</button></div>
-    <p class="browser-note">Groups and member avatars come from <code>GET /api/drive/data/groups</code>. Only the unfinished folder hierarchy and file placements are saved in this browser until server folder APIs exist.</p>
+    <p class="browser-note">Groups and member avatars come from one <code>GET /api/drive/data/groups?page=N&amp;pageSize=25</code> page at a time. Use Page or the Go field to jump directly: only one HTTP request is sent per jump. Page choices are targets, not confirmed existing pages. Search and sort apply to the current page only; searching across all groups needs a backend search API. Group files come from the server. Temporary folders do not persist; no browser localStorage is used.</p>
   </div>
 
   <div id="groupWorkspace" hidden>
@@ -1357,13 +1550,13 @@ body.group-page .section {margin-top:19px}
       <div class="workspace-people"><button class="people-trigger" type="button" id="workspacePeopleTrigger" aria-label="Open group people and permissions" aria-haspopup="dialog"><span>👥</span><span class="avatar-stack" id="workspaceAvatars" aria-hidden="true"></span><span class="people-trigger-label">People</span></button><button class="secondary-button" type="button" id="openAddMembers">＋ Invite people</button></div>
     </div>
     <div class="workspace-toolbar">
-      <div class="workspace-actions"><button class="secondary-button" id="openCreateFolder" type="button">📁 New folder</button><button class="secondary-button" id="openChooseFiles" type="button">＋ Add from My Drive</button><button class="secondary-button" id="uploadIntoGroup" type="button">↑ Upload file</button></div>
+      <div class="workspace-actions"><button class="secondary-button" id="openCreateFolder" type="button">📁 New folder</button><button class="secondary-button" id="openChooseFiles" type="button">＋ Add from My Drive</button><button class="secondary-button" id="uploadIntoGroup" type="button">↑ Upload file</button><button class="secondary-button" id="groupTerminalPreview" type="button">›_ Terminal preview</button></div>
       <div class="workspace-tools"><input class="form-input" id="workspaceSearch" type="search" placeholder="Search this folder…" aria-label="Search current folder"/><select class="form-input" id="workspaceSort" aria-label="Sort files"><option value="name">Name A–Z</option><option value="recent">Recently modified</option></select></div>
     </div>
     <div class="breadcrumbs" id="groupBreadcrumb" aria-label="Current folder path"></div>
-    <div class="browser-note workspace-notice"><strong>Local workspace layout:</strong> folders, moves and file placements are saved in this browser only. They do not yet modify server permissions or physical file locations.</div>
+    <div class="browser-note workspace-notice"><strong>Workspace status:</strong> Files are fetched from this group’s server-authorized file list. No browser persistence or local file-placement cache. Folders are temporary visual drafts until backend folder APIs exist.</div>
     <div class="workspace-block" id="folderBlock"><div class="section-head"><h3 class="section-title">Folders</h3><span class="section-meta" id="folderCount">0 folders</span></div><div class="folder-grid" id="folderGrid"></div></div>
-    <div class="workspace-block"><div class="section-head"><h3 class="section-title">Files</h3><span class="section-meta" id="workspaceFileCount">0 files</span></div><div class="files-panel"><div id="workspaceFileList" class="file-list"></div><p id="workspaceEmpty" class="workspace-empty">No files in this folder yet. Upload a file or add one from My Drive.</p></div></div>
+    <div class="workspace-block"><div class="section-head"><h3 class="section-title">Files</h3><span class="section-meta" id="workspaceFileCount">0 files</span></div><div class="files-panel"><div id="workspaceFileList" class="file-list"></div><p id="workspaceEmpty" class="workspace-empty">Loading server group files…</p><div class="pagination" id="groupFilesPager" aria-label="Group file pages"><button class="secondary-button" type="button" id="previousGroupFiles">← Previous</button><span class="section-meta" id="groupFilesPageIndicator">Page 1</span><button class="secondary-button" type="button" id="nextGroupFiles">Next →</button><button class="secondary-button" type="button" id="refreshGroupFiles">↻ Refresh files</button></div></div></div>
     <!-- V4: group members are shown in the floating people island below, not permanently in the workspace -->
   </div>
 </section>
@@ -1476,8 +1669,24 @@ body.group-page .section {margin-top:19px}
     <form id="createGroupForm">
       <label class="form-label" for="groupName">Group name (up to 50 characters)</label>
       <input class="form-input" id="groupName" name="groupName" maxlength="50" required placeholder="e.g. Backend Engineering" />
-      <label class="form-label" for="groupFileSelector">Optionally share a file with this group</label>
-      <select class="form-input" id="groupFileSelector"><option value="">No file selected</option></select>
+      <fieldset class="create-source-fieldset">
+        <legend class="form-label">Starter file (optional)</legend>
+        <div class="create-source-choices" role="radiogroup" aria-label="How to add a starter file">
+          <label class="create-source-choice"><input type="radio" name="createFileSource" value="none" checked /> No file</label>
+          <label class="create-source-choice"><input type="radio" name="createFileSource" value="drive" /> Choose from My Drive</label>
+          <label class="create-source-choice"><input type="radio" name="createFileSource" value="upload" /> Upload new file</label>
+        </div>
+        <div id="createGroupDrivePanel" hidden>
+          <label class="form-label" for="groupFileSelector">Existing file in My Drive</label>
+          <select class="form-input" id="groupFileSelector"><option value="">Select a file</option></select>
+          <p class="helper-text">The file's public UUID will be sent to CreateGroupRequest.file.</p>
+        </div>
+        <div id="createGroupUploadPanel" hidden>
+          <label class="form-label" for="createGroupUploadInput">New file to upload</label>
+          <input class="form-input" id="createGroupUploadInput" type="file" />
+          <p id="createGroupUploadStatus" class="helper-text" role="status">The file uploads to My Drive first. Its UUID is then submitted with group creation. If group creation fails, the uploaded file stays in My Drive.</p>
+        </div>
+      </fieldset>
       <div class="form-title-row"><strong>Initial members</strong><button class="small-link" id="appendCreateMember" type="button">＋ Add member</button></div>
       <div id="createMemberRows" class="member-editor"></div>
       <p class="helper-text">Maximum four member requests. A group may also be created without initial members.</p>
@@ -1487,43 +1696,157 @@ body.group-page .section {margin-top:19px}
   </section>
 </div>
 <div class="modal-backdrop" id="addMemberModal">
-  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="addMemberTitle">
-    <h2 id="addMemberTitle">Add group members</h2>
-    <p>Up to four members can be added per request.</p>
+  <section class="modal invite-card" role="dialog" aria-modal="true" aria-labelledby="addMemberTitle" aria-describedby="inviteContext">
+    <div class="invite-card-top">
+      <div><span class="invite-card-kicker">PENCILDRIVE / PEOPLE</span>
+        <h2 id="addMemberTitle">Invite teammates</h2>
+        <p id="inviteContext">Add up to four people to this workspace.</p>
+      </div>
+      <span class="invite-card-icon" aria-hidden="true">✦</span>
+    </div>
     <form id="addMemberForm">
       <div id="addMemberRows" class="member-editor"></div>
       <button class="small-link" id="appendAddMember" type="button">＋ Add another member</button>
-      <div class="modal-buttons"><button class="secondary-button" type="button" data-close="addMemberModal">Cancel</button>
-      <button class="new-button modal-primary" id="addMemberSubmit" type="submit">Add members</button></div>
+      <p class="invite-error" id="inviteError" role="alert" hidden></p>
+      <div class="modal-buttons"><button class="secondary-button" type="button" data-close="addMemberModal">Keep members</button>
+      <button class="new-button modal-primary" id="addMemberSubmit" type="submit">Invite people</button></div>
     </form>
   </section>
 </div>
 <div class="modal-backdrop" id="fileActionModal"><section class="modal actions-modal" role="dialog" aria-modal="true" aria-labelledby="fileActionsTitle">
  <h2 id="fileActionsTitle">File actions</h2><p id="fileActionsDescription"></p>
  <div class="action-list">
-  <button class="action-line" id="organizeFileAction" type="button"><span>📂</span><div><strong>Add to group</strong><small>Place this file in a browser workspace</small></div></button>
-  <button class="action-line" id="moveFileAction" type="button"><span>⇄</span><div><strong>Move to folder</strong><small>Change the local folder placement</small></div></button>
+  <button class="action-line" id="downloadFileAction" type="button"><span>↓</span><div><strong>Download file</strong><small>Authenticated GET /files/{publicFileId}</small></div></button>
+  <button class="action-line" id="previewFileAction" type="button"><span>◉</span><div><strong>Preview file</strong><small>Word DOCX, PDF, images, text, audio and video</small></div></button>
+  <button class="action-line" id="organizeFileAction" type="button"><span>📂</span><div><strong>Add to group</strong><small>Requires server integration in this menu</small></div></button>
+  <button class="action-line" id="moveFileAction" type="button"><span>⇄</span><div><strong>Move to folder</strong><small>Pending server folder API</small></div></button>
   <button class="action-line" id="starFileAction" type="button"><span>☆</span><div><strong>Star / Unstar</strong><small>Bookmark in this browser</small></div></button>
   <button class="action-line" id="shareFileAction" type="button"><span>👥</span><div><strong>Create share group</strong><small>Send the file public ID to the create-group API</small></div></button>
+  <button class="action-line group-permission-action" id="editGroupPermissionsAction" type="button" hidden><span>🛡</span><div><strong>Group file permissions</strong><small>Replace access for this group · file owner only</small></div></button>
   <button class="action-line" id="copyFileIdAction" type="button"><span>⎘</span><div><strong>Copy file ID</strong><small>Public UUID</small></div></button>
-  <button class="action-line" type="button" disabled title="Backend download endpoint not implemented"><span>↓</span><div><strong>Download — backend pending</strong><small>Requires a streamed file GET endpoint</small></div></button>
-  <button class="action-line" type="button" disabled title="Backend preview endpoint not implemented"><span>◉</span><div><strong>Preview — backend pending</strong><small>Requires a secure file read endpoint</small></div></button>
+
   <button class="action-line danger" type="button" disabled title="Backend soft-delete endpoint not implemented"><span>🗑</span><div><strong>Delete / Trash — backend pending</strong><small>Requires an authorized file deletion endpoint</small></div></button>
-  <button class="action-line danger" id="removeFileFromGroupAction" type="button"><span>×</span><div><strong>Remove from this workspace</strong><small>Does not delete the server file</small></div></button>
+  <button class="action-line danger" id="removeFileFromGroupAction" type="button"><span>×</span><div><strong>Remove from this workspace</strong><small>Pending group unshare API</small></div></button>
  </div>
- <div class="disabled-actions"><strong>Server features not yet connected</strong><p>Preview, download, real move, rename, and trash/delete require backend APIs. They cannot safely be simulated.</p></div>
+ <div class="disabled-actions"><strong>Still pending</strong><p>Server-side move, rename, and trash/delete are not implemented. Group files load from the server; folder moves and unsharing are disabled until their APIs are ready.</p></div>
  <button class="modal-close" data-close="fileActionModal" type="button">Close</button>
 </section></div>
-<div class="modal-backdrop" id="folderModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle"><h2 id="folderModalTitle">New folder</h2><p>Folders are stored in the browser until a folder API is implemented.</p><form id="folderForm"><label class="form-label" for="folderName">Folder name</label><input id="folderName" class="form-input" maxlength="80" required placeholder="e.g. Backend, Architecture, Documentation"/><div class="modal-buttons"><button class="secondary-button" type="button" data-close="folderModal">Cancel</button><button id="saveFolderButton" class="new-button modal-primary" type="submit">Save folder</button></div></form></section></div>
-<div class="modal-backdrop" id="pickFilesModal"><section class="modal wide-modal" role="dialog" aria-modal="true" aria-labelledby="pickFilesTitle"><h2 id="pickFilesTitle">Add files from My Drive</h2><p>Select files already uploaded to your account. Placement is saved locally; it does not change sharing permissions.</p><input id="pickFileSearch" class="form-input" type="search" placeholder="Filter loaded files…"/><div id="pickFilesList" class="pick-files-list"></div><div class="pick-file-bottom"><button id="loadMorePickFiles" class="secondary-button" type="button">Load more files from server</button><span id="pickFileStatus" class="helper-text"></span></div><div class="modal-buttons"><button class="secondary-button" type="button" data-close="pickFilesModal">Cancel</button><button class="new-button modal-primary" id="confirmPickFiles" type="button">Add selected</button></div></section></div>
+
+<!-- PencilDrive V7.9: PUT permission_bits for one file's group association. -->
+<div class="modal-backdrop" id="filePermissionsModal">
+  <section class="modal permission-editor" role="dialog" aria-modal="true" aria-labelledby="permissionModalTitle">
+    <div class="permission-masthead"><span class="permission-masthead-icon" aria-hidden="true">🛡</span>
+      <div><h2 id="permissionModalTitle">Group file permissions</h2><p>Set what group members can do with this file.</p></div>
+    </div>
+    <div class="permission-file-name" id="permissionFileName"></div>
+    <form id="filePermissionForm">
+      <label class="form-label" for="filePermissionBits">Group member access</label>
+      <select class="form-input" id="filePermissionBits" required>
+        <option value="" selected disabled>Choose an access level…</option>
+        <option value="0">Hide</option>
+        <option value="1">Read only</option>
+        <option value="3">Read + Write / Update</option>
+        <option value="7">Read + Write / Update + Delete</option>
+        <option value="15">Full access — Read, Write, Delete, Share</option>
+      </select>
+      <p class="permission-access-description" id="filePermissionDescription" aria-live="polite">Choose an access level for this group.</p>
+      <p class="permission-info"><strong>Group-wide setting.</strong> Applies to eligible members of the selected group, not everyone on the internet. The file owner keeps ownership. Server authorization is required to make changes; the UI cannot grant permissions by itself.</p>
+      <p class="helper-text">The current access level is not provided by the group-files response, so choose a complete replacement. Hide disables group access but does not delete the file or necessarily remove it from the group list.</p>
+      <p class="permission-error" id="filePermissionError" role="alert" hidden></p>
+      <div class="modal-buttons">
+        <button class="secondary-button" type="button" id="cancelFilePermissions">Cancel</button>
+        <button class="new-button modal-primary" id="saveFilePermissions" type="submit">Save permissions</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<!-- Group uploads: single multipart request per file, with a simple permissionBits form field.
+     This dialog never treats a browser-only placement as a successful share. -->
+<div class="modal-backdrop" id="groupUploadModal">
+  <section class="modal group-upload-dialog" role="dialog" aria-modal="true" aria-labelledby="groupUploadTitle" aria-describedby="groupUploadIntro">
+    <div class="permission-masthead"><span class="permission-masthead-icon" aria-hidden="true">↑</span><div>
+      <h2 id="groupUploadTitle">Upload to group</h2>
+      <p id="groupUploadIntro">The file will be stored and shared with this group by the server.</p>
+    </div></div>
+    <div id="groupUploadTargetName" class="permission-file-name">Group workspace</div>
+    <form id="groupUploadForm">
+      <label class="form-label" for="groupUploadInput">Choose files</label>
+      <input class="form-input" id="groupUploadInput" type="file" multiple required />
+      <p class="helper-text">Files are uploaded individually; each request sends the selected group access.</p>
+      <label class="form-label" for="groupUploadBits">Group member access</label>
+      <select class="form-input" id="groupUploadBits" required>
+        <option value="0">Hide</option>
+        <option value="1" selected>Read only</option>
+        <option value="3">Read + Write / Update</option>
+        <option value="7">Read + Write / Update + Delete</option>
+        <option value="15">Full access — Read, Write, Delete, Share</option>
+      </select>
+      <p id="groupUploadAccessDescription" class="permission-access-description" aria-live="polite">Group members can view and download this file.</p>
+      <p id="groupUploadError" class="permission-error" role="alert" hidden></p>
+      <p id="groupUploadProgress" class="helper-text" role="status" aria-live="polite"></p>
+      <div class="modal-buttons"><button id="cancelGroupUpload" class="secondary-button" type="button">Cancel</button><button id="submitGroupUpload" class="new-button modal-primary" type="submit">Upload to group</button></div>
+    </form>
+  </section>
+</div>
+
+<!-- Terminal interface is a preview only. No client-side command execution. -->
+<div class="modal-backdrop" id="terminalPreviewModal">
+  <section class="modal terminal-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="terminalPreviewTitle">
+    <div class="permission-masthead"><span class="permission-masthead-icon" aria-hidden="true">›_</span><div>
+      <h2 id="terminalPreviewTitle">Group terminal</h2>
+      <p>Workspace terminal is planned; execution is not enabled yet.</p>
+    </div></div>
+    <div class="terminal-preview-surface" aria-label="Terminal preview, no commands accepted"><div><span class="terminal-green">●</span> PencilDrive / group session</div><div>$ status</div><div class="terminal-muted">Terminal runtime is not connected. Code execution will require an isolated backend environment.</div><div><span class="terminal-green">›</span> <span class="terminal-cursor">_</span></div></div>
+    <div class="modal-buttons"><button class="secondary-button" type="button" data-close="terminalPreviewModal">Close</button></div>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="folderModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle"><h2 id="folderModalTitle">New folder</h2><p>Folders are temporary in this session until a backend folder API is implemented.</p><form id="folderForm"><label class="form-label" for="folderName">Folder name</label><input id="folderName" class="form-input" maxlength="80" required placeholder="e.g. Backend, Architecture, Documentation"/><div class="modal-buttons"><button class="secondary-button" type="button" data-close="folderModal">Cancel</button><button id="saveFolderButton" class="new-button modal-primary" type="submit">Save folder</button></div></form></section></div>
+<div class="modal-backdrop" id="pickFilesModal"><section class="modal wide-modal" role="dialog" aria-modal="true" aria-labelledby="pickFilesTitle"><h2 id="pickFilesTitle">Add files from My Drive</h2><p>Share existing My Drive files through the group-file API. This operation must create a persistent group permission before the file appears here.</p><input id="pickFileSearch" class="form-input" type="search" placeholder="Filter loaded files…"/><div id="pickFilesList" class="pick-files-list"></div><div class="pick-file-bottom"><button id="loadMorePickFiles" class="secondary-button" type="button">Load more files from server</button><span id="pickFileStatus" class="helper-text"></span></div><div class="modal-buttons"><button class="secondary-button" type="button" data-close="pickFilesModal">Cancel</button><button class="new-button modal-primary" id="confirmPickFiles" type="button">Add selected</button></div></section></div>
 <div class="modal-backdrop" id="moveModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="moveModalTitle"><h2 id="moveModalTitle">Move locally</h2><p id="moveDescription">Choose a destination in your browser workspace.</p><form id="moveForm"><label class="form-label" for="moveGroupSelect">Destination group</label><select id="moveGroupSelect" class="form-input" required></select><label class="form-label" for="moveFolderSelect">Destination folder</label><select id="moveFolderSelect" class="form-input" required></select><div class="modal-buttons"><button class="secondary-button" type="button" data-close="moveModal">Cancel</button><button class="new-button modal-primary" type="submit">Move locally</button></div></form></section></div>
+
+<!-- PencilDrive custom destructive-action confirmation: never use browser window.confirm. -->
+<div class="modal-backdrop action-confirm-layer" id="actionConfirmModal">
+  <section class="action-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="actionConfirmTitle" aria-describedby="actionConfirmDescription">
+    <div class="action-confirm-eyebrow"><span class="action-confirm-symbol" aria-hidden="true">!</span><span>Review this action</span></div>
+    <div class="action-confirm-heading"><h2 id="actionConfirmTitle">Remove team member?</h2></div>
+    <div class="action-confirm-person">
+      <span class="action-confirm-person-mark" aria-hidden="true">P:</span>
+      <div class="action-confirm-person-copy"><strong id="actionConfirmSubject"></strong><span id="actionConfirmContext"></span></div>
+    </div>
+    <p class="action-confirm-description" id="actionConfirmDescription"></p>
+    <p id="actionConfirmError" class="action-confirm-error" role="alert" hidden></p>
+    <div class="action-confirm-actions">
+      <button type="button" class="action-confirm-cancel" id="actionConfirmCancel">Keep / Cancel</button>
+      <button type="button" class="action-confirm-danger" id="actionConfirmSubmit">Remove member</button>
+    </div>
+  </section>
+</div>
+
+
+<!-- File preview: uses an authenticated binary GET, never an unauthenticated iframe URL. -->
+<div class="modal-backdrop file-preview-layer" id="filePreviewModal">
+  <section class="file-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="filePreviewTitle" aria-describedby="filePreviewDescription">
+    <header class="file-preview-header">
+      <div class="file-preview-heading"><span class="file-preview-symbol" aria-hidden="true">◉</span><div><h2 id="filePreviewTitle">File preview</h2><p id="filePreviewDescription">Secure file viewer</p></div></div>
+      <div class="file-preview-actions">
+        <button class="secondary-button" type="button" id="filePreviewDownload">↓ Download</button>
+        <button class="file-preview-close" id="closeFilePreview" type="button" aria-label="Close file preview">×</button>
+      </div>
+    </header>
+    <div class="file-preview-stage" id="filePreviewStage" aria-live="polite"></div>
+    <footer class="file-preview-footer"><span id="filePreviewMeta">Viewing file securely</span><span>Only files you are authorized to access can open</span></footer>
+  </section>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <input id="hiddenFileInput" type="file" multiple hidden />
 
 <script th:inline="none">
 /**
- * PencilDrive V4: compact groups, people island, refresh-safe browser routes, real APIs.
+ * PencilDrive V7.14: group upload + permission editor, custom confirmations, compact groups, people island, refresh-safe browser routes, real APIs.
  * Serve with Thymeleaf home.html at GET /api/drive, same origin as Spring Boot.
  * Auth uses HttpOnly jwtToken cookie (credentials: 'same-origin').
  * No mock data, hardcoded users, local JWT tokens, or phantom success responses.
@@ -1534,22 +1857,51 @@ body.group-page .section {margin-top:19px}
   const PROFILE_URL = '/api/profile/1';
   const LOGIN_URL = '/api/login';
   const ROUTE_BASE = '/api/drive';
-  const GROUP_PAGE_SIZE = 24;
+  // The Spring controller uses @RequestParam("page") and @RequestParam("pageSize").
+  // Load 25 database-backed entries per request; pages start at 0.
+  const GROUP_PAGE_SIZE = 25;
+  const MEMBER_PAGE_SIZE = 25;
+  function groupPageUrl(page) {
+    const qs = new URLSearchParams({
+      page: String(page),
+      pageSize: String(GROUP_PAGE_SIZE)
+    });
+    return `${API}/groups?${qs.toString()}`;
+  }
   const GROUP_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const $ = id => document.getElementById(id);
   const state = {
     files: [], filePage: 0, fileHasNext: false, activeFilter: 'all', ascending: false,
     view: 'home', profile: null, groups: [], groupsLoaded: false, groupsLoading: false, groupsError: null, groupLoadPromise: null, activeGroupId: null,
     groupMembers: [], memberPage: 0, memberHasNext: false, activeFile: null,
-    busyFileLoad: false, busyMemberLoad: false, peopleGroupId: null, memberActionGroupId: null, groupsPage: 0, groupLastOpened: {}, lastPeopleTrigger: null
+    memberLoadedGroupId: null, memberLoadedPage: -1, memberLoadPromise: null, memberLoadKey: null,
+    groupFiles: [], groupFilesPage: 0, groupFilesHasNext: false, groupFilesTotalPages: null,
+    groupFilesTotalElements: null, groupFilesLoading: false, groupFilesGroupId: null, groupFilesSeq: 0, groupFilesError: null,
+    busyFileLoad: false, busyMemberLoad: false, peopleGroupId: null, memberActionGroupId: null, groupsPage: 0, groupHasNext: false, groupPageSize: null, groupNumberOfElements: 0, groupResponseKind: 'unknown', groupTotalPages: null,
+    groupLoadTarget: null, activeGroupRecord: null, groupLastOpened: {}, lastPeopleTrigger: null
   };
   Object.assign(state, {
     layout: {folders: [], placements: [], stars: []},
-    fileInventory: new Map(), currentFolderId: null, activeFileOrigin: null,
-    uploadTarget: null, editFolderId: null, moveSubject: null,
+    fileInventory: new Map(), myDriveInventory: new Map(), currentFolderId: null, activeFileOrigin: null,
+    uploadTarget: null, pendingCreateUpload: null, editFolderId: null, moveSubject: null,
     pickerSelected: new Set(), pickerPage: -1, pickerHasNext: true, pickerBusy: false, memberLoadSeq: 0, loadingGroupId: null
   });
+  let permissionContext = null; // In-memory only; never infer the persisted permission_bits value.
+  const PERMISSION_PRESETS = new Set([0, 1, 3, 7, 15]);
+  const PERMISSION_DESCRIPTIONS = new Map([
+    [0, 'Group members cannot open or download this file through this group.'],
+    [1, 'Group members can view and download the file.'],
+    [3, 'Group members can view, download, and edit the file.'],
+    [7, 'Group members can view, edit, and delete the file where permitted by the backend.'],
+    [15, 'Group members receive all available access, including sharing, subject to server authorization.']
+  ]);
   let toastTimer;
+  // Preview URLs are short-lived and cleaned when the viewer closes.
+  let previewObjectUrl = null;
+  let previewAbortController = null;
+  let previewSelectedFile = null;
+  let previewSelectedOrigin = null; // Group context is never an authorization grant.
+  const MAX_INLINE_PREVIEW_BYTES = 50 * 1024 * 1024;
 
   function escaped(value) {
     return String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -1578,6 +1930,7 @@ body.group-page .section {margin-top:19px}
     const response = await fetch(path, {
       ...options,
       credentials: 'same-origin',
+      cache: 'no-store',
       headers: { 'Accept': 'application/json', ...(options.headers || {}) }
     });
     if (response.status === 401) {
@@ -1626,6 +1979,83 @@ body.group-page .section {margin-top:19px}
       if (focusable) focusable.focus();
     }
   }
+  // A single accessible, non-native confirmation surface for destructive actions.
+  // The callback runs only after confirmation. On a rejected API request, the dialog stays open.
+  let pendingConfirmation = null;
+  function showActionConfirmation({title, subject, context, description, confirmLabel, busyLabel, onConfirm}) {
+    if (pendingConfirmation) return;
+    pendingConfirmation = {
+      onConfirm,
+      busy: false,
+      busyLabel: busyLabel || 'Working…',
+      confirmLabel: confirmLabel || 'Remove',
+      returnFocus: document.activeElement
+    };
+    $('actionConfirmTitle').textContent = title;
+    $('actionConfirmSubject').textContent = subject;
+    $('actionConfirmContext').textContent = context || '';
+    $('actionConfirmDescription').textContent = description;
+    $('actionConfirmError').hidden = true;
+    $('actionConfirmError').textContent = '';
+    $('actionConfirmSubmit').textContent = pendingConfirmation.confirmLabel;
+    $('actionConfirmSubmit').disabled = false;
+    $('actionConfirmCancel').disabled = false;
+    $('actionConfirmModal').classList.add('open');
+    $('actionConfirmCancel').focus();
+  }
+  function closeActionConfirmation(force = false) {
+    if (!pendingConfirmation || (pendingConfirmation.busy && !force)) return;
+    const returnFocus = pendingConfirmation.returnFocus;
+    pendingConfirmation = null;
+    $('actionConfirmModal').classList.remove('open');
+    if (returnFocus && returnFocus.isConnected && typeof returnFocus.focus === 'function') returnFocus.focus();
+  }
+  async function submitActionConfirmation() {
+    const dialog = pendingConfirmation;
+    if (!dialog || dialog.busy) return;
+    dialog.busy = true;
+    $('actionConfirmSubmit').disabled = true;
+    $('actionConfirmCancel').disabled = true;
+    $('actionConfirmSubmit').textContent = dialog.busyLabel;
+    $('actionConfirmError').hidden = true;
+    try {
+      await dialog.onConfirm();
+      closeActionConfirmation(true);
+    } catch (error) {
+      // Keep the dialog visible so the user can retry or cancel. Never report false success.
+      $('actionConfirmError').textContent = error?.message || 'The action failed. Please retry.';
+      $('actionConfirmError').hidden = false;
+      $('actionConfirmSubmit').focus();
+    } finally {
+      dialog.busy = false;
+      if (pendingConfirmation === dialog) {
+        $('actionConfirmSubmit').disabled = false;
+        $('actionConfirmCancel').disabled = false;
+        $('actionConfirmSubmit').textContent = dialog.confirmLabel;
+      }
+    }
+  }
+  function trapConfirmationFocus(event) {
+    const dialog = $('actionConfirmModal');
+    if (!dialog.classList.contains('open')) return false;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      closeActionConfirmation();
+      return true;
+    }
+    if (event.key !== 'Tab') return false;
+    const available = [...dialog.querySelectorAll('button:not(:disabled)')];
+    if (!available.length) { event.preventDefault(); return true; }
+    const first = available[0], last = available[available.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+      event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+      event.preventDefault(); first.focus();
+    }
+    return true;
+  }
+
   function formatBytes(input) {
     const bytes = Number(input);
     if (!Number.isFinite(bytes) || bytes < 0) return 'Unknown';
@@ -1686,6 +2116,12 @@ body.group-page .section {margin-top:19px}
         <div class="file-cell file-size">${escaped(formatBytes(file.sizeBytes))}</div>
         <button class="row-action" type="button" aria-label="Actions for ${escaped(file.fileName || 'file')}" ${file.publicId ? '' : 'disabled'}>•••</button>
       `;
+      if (file.publicId) {
+        const name = article.querySelector('.file-name strong');
+        name.classList.add('file-preview-link');
+        name.title = `Preview ${file.fileName || 'file'}`;
+        name.addEventListener('click', () => previewFile(file));
+      }
       const action = article.querySelector('button.row-action');
       if (file.publicId) action.addEventListener('click', () => openFileActions(file));
       $('fileList').appendChild(article);
@@ -1726,34 +2162,212 @@ body.group-page .section {margin-top:19px}
       toast(error.message, true);
     }
   }
+  // Browser navigation chooses a destination, but the SERVER must authorize it.
+  // These explicit group URLs require the matching new backend endpoints (see README).
+  function groupUploadUrl(groupId) {
+    if (!GROUP_ID_RE.test(groupId)) throw new Error('Invalid group UUID.');
+    return `${API}/groups/${encodeURIComponent(groupId)}/files/upload`;
+  }
+
+  function groupFilesUrl(groupId, page = 0) {
+    if (!GROUP_ID_RE.test(groupId) || !Number.isSafeInteger(page) || page < 0)
+      throw new Error('Invalid group or group-file page.');
+    // Spring Pageable accepts `page`; backend controls size (50 in current Postman result).
+    return `${API}/groups/${encodeURIComponent(groupId)}/files?page=${page}`;
+  }
+
+  async function loadGroupFiles(groupId, page = 0) {
+    if (!GROUP_ID_RE.test(groupId) || !Number.isSafeInteger(page) || page < 0) return false;
+    if (state.groupFilesLoading && state.groupFilesGroupId === groupId) return false;
+    const seq = ++state.groupFilesSeq;
+    const isNewGroup = state.groupFilesGroupId !== groupId;
+    state.groupFilesGroupId = groupId;
+    state.groupFilesLoading = true;
+    state.groupFilesError = null;
+    // Never keep a prior page visible as though it were the requested group/page.
+    state.groupFiles = [];
+    if (isNewGroup) {
+      state.groupFiles = [];
+      state.groupFilesPage = 0;
+      state.groupFilesHasNext = false;
+      state.groupFilesTotalPages = null;
+      state.groupFilesTotalElements = null;
+    }
+    renderWorkspace();
+    try {
+      const payload = await request(groupFilesUrl(groupId, page));
+      if (!payload || !Array.isArray(payload.content))
+        throw new Error('Group files API must return a Spring Page with content[].');
+      if (seq !== state.groupFilesSeq || state.activeGroupId !== groupId) return false;
+      // Carry the originating group with each result in memory. This is NOT a browser cache
+      // and never changes server data; it only survives the Preview / Actions UI flow.
+      state.groupFiles = payload.content
+        .filter(f => f && GROUP_ID_RE.test(f.publicId))
+        .map(f => ({...f, __pencilDriveGroupPublicId: groupId}));
+      state.groupFilesPage = Number.isInteger(payload.number) ? payload.number :
+        (Number.isInteger(payload.pageable?.pageNumber) ? payload.pageable.pageNumber : page);
+      state.groupFilesHasNext = payload.hasNext === true ||
+        (typeof payload.last === 'boolean' ? !payload.last : false);
+      state.groupFilesTotalPages = Number.isInteger(payload.totalPages) ? payload.totalPages : null;
+      state.groupFilesTotalElements = Number.isInteger(payload.totalElements) ? payload.totalElements : null;
+      state.groupFilesError = null;
+      return true;
+    } catch (error) {
+      if (seq !== state.groupFilesSeq || state.activeGroupId !== groupId) return false;
+      // No local-storage fallback; stale records are never displayed as shared files.
+      state.groupFiles = [];
+      state.groupFilesError = error.message;
+      toast(`Could not load group files: ${error.message}`, true);
+      return false;
+    } finally {
+      if (seq === state.groupFilesSeq) {
+        state.groupFilesLoading = false;
+        renderWorkspace();
+        renderGroups();
+      }
+    }
+  }
+
+  function groupAttachUrl(groupId) {
+    if (!GROUP_ID_RE.test(groupId)) throw new Error('Invalid group UUID.');
+    return `${API}/groups/${encodeURIComponent(groupId)}/files`;
+  }
+
+  async function uploadOneFile(file, groupId = null, permissionBits = 1) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    if (groupId) {
+      // Match Spring @RequestParam("permissionBits") Integer permissionBits.
+      // Use a normal multipart text field alongside the uploaded file.
+      // Do NOT set Content-Type; fetch will supply the multipart boundary.
+      if (!PERMISSION_PRESETS.has(permissionBits)) throw new Error('Invalid group permission setting.');
+      form.append('permissionBits', String(permissionBits));
+    }
+    const url = groupId ? groupUploadUrl(groupId) : `${API}/files/upload`;
+    let result;
+    try {
+      result = await request(url, {method:'POST', body:form});
+    } catch (error) {
+      if (groupId && /\b(404|405)\b/.test(error.message)) {
+        throw new Error('Group upload API is not implemented at ' + url + '. No group permission was saved.');
+      }
+      throw error;
+    }
+    if (!result?.file?.publicId || !GROUP_ID_RE.test(result.file.publicId))
+      throw new Error('Upload API did not return a saved file with a publicId.');
+    cacheInventory([result.file], !groupId);
+    return result.file;
+  }
+
+  let groupUploadBusy = false;
+  function openGroupUploadModal() {
+    if (!state.activeGroupId || !GROUP_ID_RE.test(state.activeGroupId)) {
+      toast('Open a group workspace to upload a file to that group.', true);
+      return;
+    }
+    $('groupUploadForm').reset();
+    $('groupUploadBits').value = '1';
+    $('groupUploadError').hidden = true;
+    $('groupUploadError').textContent = '';
+    $('groupUploadProgress').textContent = '';
+    $('groupUploadAccessDescription').textContent = PERMISSION_DESCRIPTIONS.get(1);
+    const group = findLoadedGroup(state.activeGroupId);
+    $('groupUploadTargetName').textContent = group?.groupName || 'Current group';
+    displayModal('newModal', false);
+    displayModal('groupUploadModal', true);
+  }
+  function closeGroupUploadModal() {
+    if (groupUploadBusy) return;
+    displayModal('groupUploadModal', false);
+  }
+  async function submitGroupUpload(event) {
+    event.preventDefault();
+    if (groupUploadBusy) return;
+    const groupId = state.activeGroupId;
+    const files = Array.from($('groupUploadInput').files || []);
+    const bits = Number($('groupUploadBits').value);
+    const errorNode = $('groupUploadError');
+    const progressNode = $('groupUploadProgress');
+    errorNode.hidden = true;
+    errorNode.textContent = '';
+    if (!GROUP_ID_RE.test(groupId || '')) {
+      errorNode.textContent = 'Open a valid group workspace first.';
+      errorNode.hidden = false;
+      return;
+    }
+    if (!files.length || !PERMISSION_PRESETS.has(bits)) {
+      errorNode.textContent = 'Select at least one file and a valid access level.';
+      errorNode.hidden = false;
+      return;
+    }
+    groupUploadBusy = true;
+    const button = $('submitGroupUpload');
+    const cancel = $('cancelGroupUpload');
+    const fileInput = $('groupUploadInput');
+    const select = $('groupUploadBits');
+    busy(button, true, 'Uploading…');
+    cancel.disabled = true;
+    fileInput.disabled = true;
+    select.disabled = true;
+    const failures = [];
+    let success = 0;
+    try {
+      for (const [index,file] of files.entries()) {
+        progressNode.textContent = `Uploading ${index+1} of ${files.length}: ${file.name}`;
+        try {
+          await uploadOneFile(file, groupId, bits);
+          success++;
+        } catch (error) {
+          failures.push(`${file.name}: ${error.message}`);
+        }
+      }
+      if (success) {
+        progressNode.textContent = 'Refreshing the group file list…';
+        await loadGroupFiles(groupId, 0);
+        // Do not refetch My Drive here; it loads on demand when the user opens My Drive.
+      }
+      const resultSummary = `${success} of ${files.length} file(s) uploaded to the group.`;
+      if (failures.length) {
+        errorNode.textContent = `${resultSummary} ${failures.slice(0,2).join(' | ')}`;
+        errorNode.hidden = false;
+        toast('Some group uploads failed; see details in the dialog.', true);
+      } else {
+        displayModal('groupUploadModal', false);
+        toast(resultSummary);
+      }
+    } finally {
+      groupUploadBusy = false;
+      busy(button, false);
+      cancel.disabled = false;
+      fileInput.disabled = false;
+      select.disabled = false;
+      if (failures.length) progressNode.textContent = '';
+    }
+  }
+  function openGroupTerminalPreview() { displayModal('terminalPreviewModal', true); }
+
   async function uploadFiles(selected) {
     const selectedFiles = Array.from(selected || []);
     if (!selectedFiles.length) return;
-    const uploadBtn = $('uploadButton');
+    const target = state.uploadTarget ? {...state.uploadTarget} : null;
+    const uploadBtn = target ? $('uploadIntoGroup') : $('uploadButton');
     busy(uploadBtn, true, 'Uploading…');
     let success = 0;
     const failures = [];
-    for (let i = 0; i < selectedFiles.length; i++) {
-      const file = selectedFiles[i];
-      const form = new FormData();
-      // The controller accepts ONE @RequestParam("file") MultipartFile.
-      form.append('file', file, file.name);
+    for (const file of selectedFiles) {
       try {
-        const result = await request(`${API}/files/upload`, { method: 'POST', body: form });
-        if (!result || !result.file) throw new Error(result?.message || 'Server response does not confirm a saved file.');
+        const saved = await uploadOneFile(file, target?.groupId || null);
+        // Group upload server must persist FileGroupPermissions. Display only from its GET API.
         success++;
-        if (result.file.publicId) {
-          cacheInventory([result.file]);
-          if (state.uploadTarget) placeFile(result.file, state.uploadTarget.groupId, state.uploadTarget.folderId);
-        }
       } catch (error) { failures.push(`${file.name}: ${error.message}`); }
     }
     busy(uploadBtn, false);
     $('hiddenFileInput').value = '';
     state.uploadTarget = null;
+    if (success && target) await loadGroupFiles(target.groupId, 0);
     renderWorkspace();
     if (success) await loadFiles(0);
-    const summary = `${success}/${selectedFiles.length} file(s) uploaded.`;
+    const summary = `${success}/${selectedFiles.length} file(s) uploaded${target ? ' into group' : ' to My Drive'}.`;
     toast(failures.length ? `${summary} ${failures.slice(0, 2).join(' | ')}` : summary, Boolean(failures.length));
   }
   function initials(name) {
@@ -1808,29 +2422,20 @@ body.group-page .section {margin-top:19px}
     $('profileDrawer').setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
   }
-  function groupVisitKey() {
-    return state.profile?.email ? `pencildrive:recent-groups:v4:${state.profile.email.toLowerCase()}` : null;
-  }
+  // Group visit order is only held in memory while this page remains open.
   function loadGroupVisitCache() {
-    const key = groupVisitKey();
-    if (!key) return;
-    try {
-      const visits = JSON.parse(localStorage.getItem(key) || '{}');
-      if (visits && typeof visits === 'object' && !Array.isArray(visits)) {
-        state.groupLastOpened = visits;
-      }
-    } catch (_) { state.groupLastOpened = {}; }
-    renderGroups();
+    state.groupLastOpened = {};
   }
   function trackOpenedGroup(groupId) {
-    if (!GROUP_ID_RE.test(groupId)) return;
-    state.groupLastOpened[groupId] = Date.now();
-    const key = groupVisitKey();
-    if (key) try { localStorage.setItem(key, JSON.stringify(state.groupLastOpened)); } catch (_) { /* browser storage unavailable */ }
+    if (GROUP_ID_RE.test(groupId)) state.groupLastOpened[groupId] = Date.now();
   }
   function pathFor(view, groupId = null, folderId = null) {
     const paths = {home:'',drive:'/my-drive',groups:'/groups',shared:'/shared-with-me',starred:'/starred',trash:'/trash',storage:'/storage'};
-    if (view === 'groups' && groupId) return `${ROUTE_BASE}/groups/${encodeURIComponent(groupId)}${folderId ? `/folders/${encodeURIComponent(folderId)}` : ''}`;
+    if (view === 'groups' && groupId) {
+      // The page hint supports refresh on paginated group listings. For a stable
+      // deep link after membership/order changes, add GET /groups/{publicGroupId}.
+      return `${ROUTE_BASE}/groups/${encodeURIComponent(groupId)}${folderId ? `/folders/${encodeURIComponent(folderId)}` : ''}?groupPage=${state.groupsPage}`;
+    }
     return ROUTE_BASE + (paths[view] || '');
   }
   function setAddress(view, groupId=null, folderId=null, mode='push') {
@@ -1850,7 +2455,9 @@ body.group-page .section {margin-top:19px}
     const match = /^\/groups\/([0-9a-f-]{36})(?:\/folders\/([A-Za-z0-9_-]{1,100}))?$/i.exec(relative);
     const validFolder = id => GROUP_ID_RE.test(id) || /^local-\d+-[a-f0-9]+$/i.test(id);
     if (match && GROUP_ID_RE.test(match[1]) && (!match[2] || validFolder(match[2]))) {
-      return {view:'groups',groupId:match[1],folderId:match[2] || null};
+      const hint = new URLSearchParams(window.location.search).get('groupPage');
+      const page = hint && /^\d{1,6}$/.test(hint) ? Number(hint) : 0;
+      return {view:'groups',groupId:match[1],folderId:match[2] || null,groupPage:page};
     }
     return {view:'home',invalid:true};
   }
@@ -1858,31 +2465,23 @@ body.group-page .section {margin-top:19px}
     const route = readAddress();
     showView(route.view, {navigate:false});
     if (route.groupId) {
-      if (!state.groupsLoaded) await loadGroups({quiet:true});
-      if (state.groups.some(g=>g.groupPublicId === route.groupId)) {
+      // Never scan every slice to find one UUID: that would undo pagination.
+      if (!state.groupsLoaded || state.groupsPage !== route.groupPage) {
+        await loadGroups({quiet:true, page:route.groupPage || 0});
+      }
+      if (findLoadedGroup(route.groupId)) {
         await openGroup(route.groupId, null, {navigate:false,folderId:route.folderId});
       } else if (!state.groupsError) {
-        toast('This group is not in your account’s server group list.',true);
+        toast('Group not in this page. A stable public-ID deep link requires GET /groups/{publicGroupId}.',true);
         setAddress('groups',null,null,'replace');
       }
     }
     if (route.invalid) setAddress('home',null,null,'replace');
   }
   function loadWorkspaceCache() {
-    // Deliberately DO NOT restore a group directory from localStorage.
-    // GET /groups is the authoritative source of group IDs, names and roles.
-    const key = workspaceKey();
-    if (!key) return;
-    try {
-      const saved = JSON.parse(window.localStorage.getItem(key) || '{}');
-      state.layout = {
-        folders: Array.isArray(saved.folders) ? saved.folders.filter(f => f && f.id && GROUP_ID_RE.test(f.groupId) && typeof f.name === 'string').slice(0, 3000) : [],
-        placements: Array.isArray(saved.placements) ? saved.placements.filter(p => p && GROUP_ID_RE.test(p.groupId) && GROUP_ID_RE.test(p.fileId)).slice(0, 6000) : [],
-        stars: Array.isArray(saved.stars) ? saved.stars.filter(s => s && GROUP_ID_RE.test(s.fileId)).slice(0, 1000) : []
-      };
-    } catch (_) { state.layout = {folders: [], placements: [], stars: []}; }
-    renderGroups();
-    renderWorkspace();
+    // No browser persistence. Shared files come exclusively from the group GET API.
+    // Folder drafts and bookmarks are memory-only and disappear on reload.
+    state.layout = {folders: [], placements: [], stars: []};
   }
   function activeMembers(members) {
     return Array.isArray(members)
@@ -1897,53 +2496,84 @@ body.group-page .section {margin-top:19px}
       memberSample: activeMembers(group.groupMembersResponse || group.memberSample)
     };
   }
+  function findLoadedGroup(groupId) {
+    return state.groups.find(g => g.groupPublicId === groupId) ||
+      (state.activeGroupRecord?.groupPublicId === groupId ? state.activeGroupRecord : null);
+  }
   function rememberGroup(group) {
-    // Update the visible server-backed view after a successful API operation.
-    // Unlike V2, group metadata is NEVER persisted to localStorage.
     const next = normalizeGroup(group);
     if (!next) return;
+    state.activeGroupRecord = next;
     const index = state.groups.findIndex(g => g.groupPublicId === next.groupPublicId);
-    if (index < 0) state.groups.unshift(next);
-    else state.groups[index] = next;
+    if (index >= 0) state.groups[index] = next;
     renderGroups();
   }
-  async function loadGroups({quiet = false} = {}) {
-    // Concurrent navigation, initial hydration, and refresh share one in-flight GET.
+  async function loadGroups({quiet = false, page = state.groupsPage} = {}) {
+    // Single in-flight page request; UI page changes are disabled while loading.
     if (state.groupLoadPromise) return state.groupLoadPromise;
+    const requestedPage = Number.isInteger(page) && page >= 0 ? page : 0;
     state.groupsLoading = true;
+    state.groupLoadTarget = requestedPage;
     state.groupsError = null;
     renderGroups();
     const job = (async () => {
       try {
-        const data = await request(`${API}/groups`);
-        if (!Array.isArray(data)) throw new Error('GET /groups must return a JSON array.');
+        const data = await request(groupPageUrl(requestedPage));
+        // Support the current List<GetGroups> contract and a future Spring Slice<GetGroups>.
+        const returnsList = Array.isArray(data);
+        const entries = returnsList ? data : data?.content;
+        if (!Array.isArray(entries)) {
+          throw new Error('GET /groups must return a JSON array or a Spring Slice object with content[].');
+        }
+        // A plain List does not have hasNext. Its length may be < pageSize even
+        // when another page exists (e.g. the backend groups joined member rows).
+        // Probe the next page; if it is empty, keep the last nonempty page visible.
+        if (requestedPage > 0 && entries.length === 0 && state.groupsLoaded) {
+          state.groupHasNext = false;
+          if (!quiet) toast('You have reached the last group page.');
+          return true;
+        }
         const next = [];
         const ids = new Set();
-        for (const raw of data) {
+        for (const raw of entries) {
           const group = normalizeGroup(raw);
           if (group && !ids.has(group.groupPublicId)) {
-            next.push(group); ids.add(group.groupPublicId);
+            next.push(group);
+            ids.add(group.groupPublicId);
+            // Only the currently returned group slice is retained.
           }
         }
         state.groups = next;
+        state.groupsPage = !returnsList && Number.isInteger(data.number) && data.number >= 0
+          ? data.number : requestedPage;
+        state.groupHasNext = returnsList
+          ? entries.length > 0 // List has no hasNext: Next probes until an empty response.
+          : typeof data.hasNext === 'boolean' ? data.hasNext
+          : typeof data.last === 'boolean' ? !data.last
+          : entries.length > 0;
+        state.groupPageSize = !returnsList && Number.isInteger(data.size) && data.size > 0
+          ? data.size : GROUP_PAGE_SIZE;
+        state.groupNumberOfElements = !returnsList && Number.isInteger(data.numberOfElements)
+          ? data.numberOfElements : next.length;
+        state.groupResponseKind = returnsList ? 'list' : 'slice';
+        // Standard Slice and List responses cannot report total pages. A Page can.
+        state.groupTotalPages = !returnsList && Number.isInteger(data.totalPages) && data.totalPages >= 0
+          ? data.totalPages : null;
         state.groupsLoaded = true;
         state.groupsError = null;
-        // After server confirmation, ensure the open workspace still exists.
-        if (state.activeGroupId && !ids.has(state.activeGroupId)) {
-          showGroupsGallery();
-          toast('This group is no longer in the groups returned for your account.', true);
-        } else if (state.activeGroupId) {
-          const active = next.find(g => g.groupPublicId === state.activeGroupId);
+        // An open workspace need not be in the current gallery slice.
+        const active = findLoadedGroup(state.activeGroupId);
+        if (active && state.activeGroupId) {
           $('selectedGroupTitle').textContent = active.groupName;
           renderAvatars($('workspaceAvatars'), active.memberSample);
         }
       } catch (error) {
-        // Keep the last successful server response during transient errors, never
-        // replace it with a stale browser cache or claim there are zero groups.
+        // Preserve the prior successful slice on a failed page fetch.
         state.groupsError = error.message;
-        if (!quiet) toast(`Could not refresh groups: ${error.message}`, true);
+        if (!quiet) toast(`Could not load group page: ${error.message}`, true);
       } finally {
         state.groupsLoading = false;
+        state.groupLoadTarget = null;
         renderGroups();
       }
       return !state.groupsError;
@@ -1952,46 +2582,103 @@ body.group-page .section {margin-top:19px}
     try { return await job; }
     finally { if (state.groupLoadPromise === job) state.groupLoadPromise = null; }
   }
+  function syncGroupPageJump() {
+    const select = $('groupPageSelect');
+    const input = $('groupPageNumber');
+    const button = $('groupPageGo');
+    if (!select || !input || !button) return;
+    // For a Page<T>, use actual totalPages. For List/Slice, allow direct jumps
+    // without claiming these pages exist. The numeric field handles pages > 30.
+    const optionsCount = state.groupTotalPages !== null
+      ? Math.max(1, Math.min(200, state.groupTotalPages))
+      : Math.min(200, Math.max(30, state.groupsPage + 6));
+    const current = state.groupsPage;
+    const previousSignature = select.dataset.range;
+    const signature = `${optionsCount}:${current >= optionsCount ? current : ''}`;
+    if (previousSignature !== signature) {
+      const fragment = document.createDocumentFragment();
+      for (let page = 0; page < optionsCount; page++) {
+        const option = document.createElement('option');
+        option.value = String(page);
+        option.textContent = String(page + 1);
+        fragment.append(option);
+      }
+      if (current >= optionsCount) {
+        const option = document.createElement('option');
+        option.value = String(current);
+        option.textContent = String(current + 1);
+        fragment.append(option);
+      }
+      select.replaceChildren(fragment);
+      select.dataset.range = signature;
+    }
+    select.value = String(current);
+    select.disabled = state.groupsLoading || !state.groupsLoaded;
+    input.disabled = state.groupsLoading;
+    button.disabled = state.groupsLoading;
+  }
+  function jumpToGroupPage(pageNumber) {
+    const requestedNumber = Number(pageNumber);
+    if (!Number.isSafeInteger(requestedNumber) || requestedNumber < 1 || requestedNumber > 100000) {
+      toast('Enter a page number between 1 and 100000.', true);
+      syncGroupPageJump();
+      return;
+    }
+    if (state.groupTotalPages !== null && requestedNumber > state.groupTotalPages) {
+      toast(`Only ${state.groupTotalPages} group pages are available.`, true);
+      syncGroupPageJump();
+      return;
+    }
+    if (state.groupsLoading) return;
+    if (requestedNumber === state.groupsPage + 1) {
+      syncGroupPageJump();
+      return;
+    }
+    // One request for the selected page, not one request per intervening page.
+    void loadGroups({page:requestedNumber - 1});
+  }
   function renderGroups() {
     const container = $('groupCards'); container.replaceChildren();
     const status = $('groupListStatus');
     const query = $('groupSearch')?.value.trim().toLowerCase() || '';
-    const sorted = state.groups.filter(g => g.groupName.toLowerCase().includes(query) ||
+    const visible = state.groups.filter(g => g.groupName.toLowerCase().includes(query) ||
       g.groupPublicId.toLowerCase().includes(query) ||
-      activeMembers(g.memberSample).some(m=>m.email.toLowerCase().includes(query)));
+      activeMembers(g.memberSample).some(m => m.email.toLowerCase().includes(query)));
     const sort = $('groupSort')?.value || 'recent';
-    sorted.sort((a,b)=>sort==='az'?a.groupName.localeCompare(b.groupName):sort==='za'?b.groupName.localeCompare(a.groupName):
+    visible.sort((a,b)=>sort==='az'?a.groupName.localeCompare(b.groupName):sort==='za'?b.groupName.localeCompare(a.groupName):
       ((Number(state.groupLastOpened[b.groupPublicId]||0)-Number(state.groupLastOpened[a.groupPublicId]||0)) || a.groupName.localeCompare(b.groupName)));
-    const pages = Math.max(1,Math.ceil(sorted.length / GROUP_PAGE_SIZE));
-    state.groupsPage = Math.min(Math.max(0,state.groupsPage),pages-1);
-    const visible = sorted.slice(state.groupsPage * GROUP_PAGE_SIZE,(state.groupsPage+1)*GROUP_PAGE_SIZE);
-    $('groupsCount').textContent = state.groupsLoading?'Refreshing…':`${sorted.length} groups`;
-    status.textContent = state.groupsLoading?'Fetching groups from PencilDrive…':
-      state.groupsError?`Could not reach GET /api/drive/data/groups: ${state.groupsError}${state.groupsLoaded?' · Showing last server response.':''}`:
-      `Showing ${visible.length} of ${sorted.length} matching server group${sorted.length===1?'':'s'} · 24 per page`;
-    status.classList.toggle('group-error',Boolean(state.groupsError));
-    $('refreshGroups').disabled=state.groupsLoading;
-    const pager=$('groupPageControls');pager.hidden=pages<=1 || !sorted.length;
-    $('groupPageIndicator').textContent=`Page ${state.groupsPage+1} of ${pages}`;
-    $('previousGroups').disabled=state.groupsPage===0;
-    $('nextGroups').disabled=state.groupsPage>=pages-1;
+    $('groupsCount').textContent = state.groupsLoading ? 'Loading…' : `${state.groups.length} on page ${state.groupsPage + 1}`;
+    status.textContent = state.groupsLoading ? `Loading group page ${state.groupLoadTarget + 1}…` :
+      state.groupsError ? `Group request failed: ${state.groupsError}${state.groupsLoaded?' · Keeping previous page.':''}` :
+      `Page ${state.groupsPage + 1}: showing ${visible.length} of ${state.groups.length} returned groups · Search and sort apply to this page only`;
+    status.classList.toggle('group-error', Boolean(state.groupsError));
+    $('refreshGroups').disabled = state.groupsLoading;
+    syncGroupPageJump();
+    const pager = $('groupPageControls');
+    pager.hidden = !state.groupsLoaded && !state.groupsLoading;
+    $('groupPageIndicator').textContent = `Page ${state.groupsPage + 1}${state.groupHasNext ? (state.groupResponseKind === 'list' ? ' · Check next' : ' · More available') : ' · Last page'}`;
+    $('previousGroups').disabled = state.groupsLoading || state.groupsPage === 0;
+    $('nextGroups').disabled = state.groupsLoading || !state.groupHasNext;
     if (!state.groups.length) {
-      const box=document.createElement('div');box.className='browser-note';
-      box.textContent=state.groupsLoading?'Loading groups from the backend…':state.groupsError?'Unable to display groups. Check your session or API response, then choose Refresh groups.':'No groups were returned for this account. Create your first group to begin.';
-      container.append(box);return;
+      const box = document.createElement('div');box.className='browser-note';
+      box.textContent = state.groupsLoading ? 'Loading this group page…' : state.groupsError ? 'Unable to load this group page. Try Refresh groups.' :
+        state.groupsPage > 0 ? 'No groups returned on this page. Go to the previous page.' : 'No groups returned for this account. Create your first group.';
+      container.append(box); return;
     }
     if (!visible.length) {
-      const p=document.createElement('p');p.className='browser-note';p.textContent='No groups or members match this search.';container.append(p);return;
+      const p=document.createElement('p');p.className='browser-note';
+      p.textContent='No groups match on this page. Use Previous/Next to browse other pages.';
+      container.append(p);return;
     }
     visible.forEach(g=>{
       const tile=document.createElement('article');tile.className='group-tile';
       const members=activeMembers(g.memberSample);
       const folders=state.layout.folders.filter(f=>f.groupId===g.groupPublicId).length;
-      const files=state.layout.placements.filter(f=>f.groupId===g.groupPublicId).length;
+      const groupFileStatus = state.groupFilesGroupId===g.groupPublicId && !state.groupFilesLoading ? `${state.groupFilesTotalElements ?? state.groupFiles.length} server files` : 'Files on open';
       tile.innerHTML=`<div class="group-tile-top">
         <button class="group-tile-icon" type="button" aria-label="Show people in ${escaped(g.groupName)}" aria-haspopup="dialog">👥</button>
         <div class="group-tile-heading"><h3 class="group-tile-name" title="${escaped(g.groupName)}"><button class="group-name-button" type="button" aria-label="Open workspace ${escaped(g.groupName)}">${escaped(g.groupName)}</button></h3>
-        <div class="group-tile-sub">${members.length} people · ${folders} folders · ${files} files <span title="Folder counts reflect this browser only">(local)</span></div></div>
+        <div class="group-tile-sub">${members.length} people · ${groupFileStatus} · ${folders} draft folders</div></div>
         <button class="dots-button" type="button" aria-label="Options for ${escaped(g.groupName)}">•••</button></div>
         <div class="group-tile-bottom"><div class="avatar-stack" role="button" tabindex="0" title="View group people" aria-label="Show ${members.length} group members"></div><button class="group-open-link" type="button">Open workspace →</button></div>`;
       renderAvatars(tile.querySelector('.avatar-stack'),members);
@@ -2013,8 +2700,7 @@ body.group-page .section {margin-top:19px}
       });
       container.append(tile);
     });
-  }
-  function addMemberEditorRow(containerId, email = '', role = '') {
+  }  function addMemberEditorRow(containerId, email = '', role = '') {
     const container = $(containerId);
     if (container.children.length >= 4) {
       toast('The current API accepts a maximum of four members per request.', true);
@@ -2047,7 +2733,7 @@ body.group-page .section {margin-top:19px}
     const select = $('groupFileSelector');
     const old = selectedId !== null ? selectedId : select.value;
     select.replaceChildren(new Option('No file selected', ''));
-    state.fileInventory.forEach(file => {
+    state.myDriveInventory.forEach(file => {
       if (file.publicId && GROUP_ID_RE.test(file.publicId))
         select.add(new Option(file.fileName || 'Untitled file', file.publicId));
     });
@@ -2055,27 +2741,37 @@ body.group-page .section {margin-top:19px}
       select.add(new Option('Selected file (from another page)', old));
     select.value = old || '';
   }
+  function updateCreateFileMode() {
+    const mode = document.querySelector('input[name="createFileSource"]:checked')?.value || 'none';
+    $('createGroupDrivePanel').hidden = mode !== 'drive';
+    $('createGroupUploadPanel').hidden = mode !== 'upload';
+    $('groupFileSelector').required = mode === 'drive';
+    $('createGroupUploadInput').required = mode === 'upload';
+  }
   function openCreateGroupModal(fileId = null) {
     displayModal('newModal', false);
     displayModal('fileActionModal', false);
     $('createGroupForm').reset();
+    state.pendingCreateUpload = null;
     $('createMemberRows').replaceChildren();
     fillFileSelector(fileId);
+    const choice = document.querySelector(`input[name="createFileSource"][value="${fileId ? 'drive' : 'none'}"]`);
+    if (choice) choice.checked = true;
+    updateCreateFileMode();
     displayModal('createGroupModal', true);
   }
-  function workspaceKey() {
-    return state.profile?.email ? `pencildrive:workspace:v2:${state.profile.email.toLowerCase()}` : null;
-  }
-
   function saveWorkspace() {
-    const key = workspaceKey();
-    if (!key) { toast('Account profile is required before saving a browser workspace.', true); return false; }
-    try { localStorage.setItem(key, JSON.stringify(state.layout)); return true; }
-    catch (_) { toast('Browser storage is full or disabled. Changes may not survive a refresh.', true); return false; }
+    // Deliberately does not write localStorage/sessionStorage.
+    // Folder work is session-only until backend folder operations are available.
+    return true;
   }
 
-  function cacheInventory(items) {
-    for (const f of items || []) if (f && GROUP_ID_RE.test(f.publicId)) state.fileInventory.set(f.publicId, f);
+  function cacheInventory(items, isMyDrive = true) {
+    for (const file of items || []) {
+      if (!file || !GROUP_ID_RE.test(file.publicId)) continue;
+      state.fileInventory.set(file.publicId, file);
+      if (isMyDrive) state.myDriveInventory.set(file.publicId, file);
+    }
   }
 
   function folderById(groupId, folderId) {
@@ -2158,6 +2854,7 @@ body.group-page .section {margin-top:19px}
   }
 
   function closePeopleIsland({restoreFocus = false} = {}) {
+    if ($('addMemberModal').classList.contains('open') && $('addMemberModal').classList.contains('invite-stack-layer')) closeInviteCard({restoreFocus:false});
     const island=$('peopleIsland');
     if (!island) return;
     const wasOpen=island.classList.contains('open');
@@ -2166,21 +2863,49 @@ body.group-page .section {margin-top:19px}
     state.peopleGroupId=null;
     if (restoreFocus && wasOpen && state.lastPeopleTrigger?.isConnected) state.lastPeopleTrigger.focus();
   }
-  async function openPeopleIsland(groupId, trigger=null) {
-    const group=state.groups.find(g=>g.groupPublicId===groupId);
-    if (!group) return toast('Group is not in the server list. Refresh groups.',true);
-    const island=$('peopleIsland');
-    state.lastPeopleTrigger=trigger||document.activeElement;
-    state.peopleGroupId=groupId;
-    state.groupMembers=activeMembers(group.memberSample);
-    state.memberPage=0;state.memberHasNext=false;
-    $('peopleIslandGroup').textContent=group.groupName;
-    $('peopleIslandTitle').textContent='People & permissions';
-    $('peopleSummary').textContent=`${state.groupMembers.length} active people`;
+  // Page 0 is already included in GET /groups as groupMembersResponse.
+  // It is read from the current in-memory response only, never from localStorage.
+  // This avoids a redundant GET /{groupId}/group-members when entering a group
+  // or opening the floating People panel. Subsequent pages are fetched on demand.
+  function useGroupMemberSummary(groupId, {hasNextOverride = null} = {}) {
+    const group = findLoadedGroup(groupId);
+    if (!group) return false;
+    ++state.memberLoadSeq; // Ignore a late response from a previously opened group/page.
+    state.groupMembers = activeMembers(group.memberSample);
+    state.memberPage = 0;
+    // GET /groups does not expose a member-page hasNext flag. A full sample
+    // may indicate a next page; do not claim a next page for a short sample.
+    state.memberHasNext = hasNextOverride !== null
+      ? Boolean(hasNextOverride)
+      : state.groupMembers.length >= MEMBER_PAGE_SIZE;
+    state.memberLoadedGroupId = groupId;
+    state.memberLoadedPage = 0;
+    state.busyMemberLoad = false;
+    state.loadingGroupId = null;
+    if (state.activeGroupId === groupId)
+      $('groupMessage').textContent = 'Group ready';
     renderMembers();
-    island.inert=false;island.classList.add('open');island.setAttribute('aria-hidden','false');
+    return true;
+  }
+
+  async function openPeopleIsland(groupId, trigger = null) {
+    const group = findLoadedGroup(groupId);
+    if (!group) return toast('Group is not in the server list. Refresh groups.', true);
+    const island = $('peopleIsland');
+    state.lastPeopleTrigger = trigger || document.activeElement;
+    state.peopleGroupId = groupId;
+    $('peopleIslandGroup').textContent = group.groupName;
+    $('peopleIslandTitle').textContent = 'People & permissions';
+    // Group data is already present in GET /groups; do NOT request page 0.
+    // If the user navigated to this panel from another group, use that group's
+    // current summary. Preserve a page that was explicitly fetched by Next.
+    if (state.memberLoadedGroupId !== groupId || state.memberLoadedPage < 0)
+      useGroupMemberSummary(groupId);
+    renderMembers();
+    island.inert = false;
+    island.classList.add('open');
+    island.setAttribute('aria-hidden','false');
     $('closePeopleIsland').focus({preventScroll:true});
-    await loadGroupMembers(groupId,0);
   }
   function showGroupsGallery({navigate = true} = {}) {
     closePeopleIsland();
@@ -2193,32 +2918,37 @@ body.group-page .section {margin-top:19px}
 
   async function openGroup(groupId, name=null, {navigate = true, folderId = null} = {}) {
     if (!GROUP_ID_RE.test(groupId)) return toast('A valid group UUID is required.',true);
-    const group = state.groups.find(g => g.groupPublicId === groupId);
-    if (!group) return toast('This group is not in the latest server list. Refresh your groups.', true);
+    const group = findLoadedGroup(groupId);
+    if (!group) return toast('Group not on this loaded page. Open the page containing it, or add a backend lookup by public ID.', true);
+    state.activeGroupRecord = group;
     closePeopleIsland();
     state.activeGroupId=groupId; state.currentFolderId=folderId && folderById(groupId,folderId) ? folderId : null;
     trackOpenedGroup(groupId);
-    state.memberPage = 0; state.memberHasNext = false;
-    state.groupMembers = activeMembers(group.memberSample);
+    // Opening a workspace never fetches members: page 0 already came from
+    // the gallery's GET /groups response. Only the group-files GET is needed.
+    useGroupMemberSummary(groupId);
     $('workspaceSearch').value='';
     $('groupsGallery').hidden=true; $('groupWorkspace').hidden=false;
     $('selectedGroupTitle').textContent=group.groupName;
-    $('groupMessage').textContent='Loading people from the server…';
+    $('groupMessage').textContent='Group ready';
     renderAvatars($('workspaceAvatars'),group.memberSample);
     renderMembers();
+    // Clear the previous group's file list immediately; no cross-group stale content.
+    if (state.groupFilesGroupId !== groupId) {
+      state.groupFilesGroupId = groupId;
+      state.groupFiles = [];
+      state.groupFilesPage = 0;
+      state.groupFilesError = null;
+    }
     renderWorkspace();
     $('pageIdentity').textContent=`drive://groups/${group.groupName}`;
     if (navigate) setAddress('groups',groupId,state.currentFolderId);
-    await loadGroupMembers(groupId,0);
+    await loadGroupFiles(groupId,0);
   }
 
   function placeFile(file,groupId,folderId=null) {
-    if (!GROUP_ID_RE.test(file?.publicId)||!GROUP_ID_RE.test(groupId)) return false;
-    if (folderId && !folderById(groupId,folderId)) return false;
-    const prior=state.layout.placements.findIndex(p=>p.groupId===groupId&&p.fileId===file.publicId);
-    const next={groupId,fileId:file.publicId,folderId:folderId||null,file:{publicId:file.publicId,fileName:file.fileName||'File',contentType:file.contentType||'',sizeBytes:file.sizeBytes??0,owner:file.owner||'',updatedAt:file.updatedAt||file.createdAt||''}};
-    if (prior<0) state.layout.placements.push(next);else state.layout.placements[prior]=next;
-    saveWorkspace();renderGroups();return true;
+    // Retained only for older extension hooks. Group files come from the GET API.
+    return false;
   }
 
   function renderWorkspace() {
@@ -2250,22 +2980,45 @@ body.group-page .section {margin-top:19px}
         {label:'Remove folder (keep contents)',danger:true,run:()=>deleteLocalFolder(f)}
       ]);});tile.append(open,dots);folderGrid.append(tile);
     });
-    const items=state.layout.placements.filter(p=>p.groupId===groupId&&(p.folderId||null)===(state.currentFolderId||null))
-      .filter(p=>String((state.fileInventory.get(p.fileId)||p.file)?.fileName||'').toLowerCase().includes(query))
-      .sort((a,b)=>{
-        const fA=state.fileInventory.get(a.fileId)||a.file,fB=state.fileInventory.get(b.fileId)||b.file;
-        return sort==='recent'?String(fB.updatedAt||'').localeCompare(String(fA.updatedAt||'')):String(fA.fileName||'').localeCompare(String(fB.fileName||''));
-      });
+    const items = (state.currentFolderId ? [] : state.groupFiles)
+      .filter(f => String(f.fileName || '').toLowerCase().includes(query))
+      .sort((a,b) => sort === 'recent'
+        ? String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''))
+        : String(a.fileName || '').localeCompare(String(b.fileName || '')));
     const list=$('workspaceFileList');list.replaceChildren();
-    items.forEach(p=>{
-      const file=state.fileInventory.get(p.fileId)||p.file;
+    items.forEach(file=>{
       const row=document.createElement('article');row.className='file-row workspace-file-row';
       row.innerHTML=`<div class="file-name"><div class="file-icon ${iconClass(file)}">${escaped(iconFor(file))}</div><div style="min-width:0"><strong title="${escaped(file.fileName)}">${escaped(file.fileName)}</strong><span>${escaped(file.contentType||'File')}</span></div></div><div class="file-cell file-owner">${escaped(file.owner||'—')}</div><div class="file-cell file-date">${escaped(safeTimestamp(file.updatedAt))}</div><div class="file-cell file-size">${escaped(formatBytes(file.sizeBytes))}</div><button class="row-action" type="button" aria-label="Actions for ${escaped(file.fileName)}">•••</button>`;
-      row.querySelector('button').addEventListener('click',()=>openFileActions(file,{groupId,folderId:p.folderId||null}));list.append(row);
+      row.querySelector('button.row-action').addEventListener('click',()=>openFileActions(file,{groupId,groupPublicId:groupId,folderId:null}));
+      if (file.publicId) {
+        const name = row.querySelector('.file-name strong');
+        name.classList.add('file-preview-link');
+        name.title = `Preview ${file.fileName || 'file'}`;
+        name.addEventListener('click',()=>previewFile(file,{groupId,groupPublicId:groupId}));
+      }
+      list.append(row);
     });
-    $('workspaceFileCount').textContent=`${items.length} file${items.length===1?'':'s'}`;
-    $('workspaceEmpty').hidden=Boolean(items.length||folders.length);
-    $('workspaceEmpty').textContent=query?'No files or folders match this search.':'This folder is empty. Use “Add from My Drive” or “Upload file” to get started.';
+    $('workspaceFileCount').textContent = state.groupFilesLoading ? 'Loading files…' :
+      state.groupFilesError ? 'Unable to load files' :
+      state.groupFilesTotalElements !== null && !state.currentFolderId
+        ? `${state.groupFilesTotalElements} total files` :
+      `${items.length} file${items.length === 1 ? '' : 's'} on this page`;
+    const empty = $('workspaceEmpty');
+    empty.hidden = Boolean(items.length);
+    empty.textContent = state.groupFilesLoading
+      ? 'Loading files from the server…'
+      : state.groupFilesError
+        ? `Could not retrieve group files: ${state.groupFilesError}. Try Refresh files.`
+        : state.currentFolderId
+          ? 'Folders are temporary until the folder API is developed; shared files currently appear at the group root.'
+          : query ? 'No files on this server page match the search.'
+          : 'No files were returned for this group. Use Upload file or Add from My Drive.';
+    $('previousGroupFiles').disabled = state.groupFilesLoading || state.groupFilesPage === 0;
+    $('nextGroupFiles').disabled = state.groupFilesLoading || !state.groupFilesHasNext;
+    $('refreshGroupFiles').disabled = state.groupFilesLoading;
+    $('groupFilesPager').hidden = Boolean(state.currentFolderId);
+    $('groupFilesPageIndicator').textContent = `Page ${state.groupFilesPage + 1}` +
+      (state.groupFilesTotalPages !== null ? ` of ${Math.max(1,state.groupFilesTotalPages)}` : '');
   }
 
   function navigateFolder(folderId, {navigate = true} = {}) {
@@ -2295,21 +3048,28 @@ body.group-page .section {margin-top:19px}
     if(siblings.some(f=>f.id!==state.editFolderId&&f.name.toLowerCase()===name.toLowerCase()))return toast('A folder with that name already exists here.',true);
     if (state.editFolderId) {const f=folderById(state.activeGroupId,state.editFolderId);if(!f)return;f.name=name;}
     else state.layout.folders.push({id:localId(),groupId:state.activeGroupId,parentId:parent||null,name,createdAt:new Date().toISOString()});
-    saveWorkspace();displayModal('folderModal',false);renderWorkspace();renderGroups();toast('Folder saved in this browser.');
+    saveWorkspace();displayModal('folderModal',false);renderWorkspace();renderGroups();toast('Temporary folder created for this session only.');
   }
 
   function deleteLocalFolder(folder) {
-    if(!window.confirm(`Remove the folder “${folder.name}”? Its child folders and files will move to the parent folder in this browser.`))return;
-    for(const f of state.layout.folders)if(f.groupId===folder.groupId&&f.parentId===folder.id)f.parentId=folder.parentId||null;
-    for(const p of state.layout.placements)if(p.groupId===folder.groupId&&p.folderId===folder.id)p.folderId=folder.parentId||null;
-    state.layout.folders=state.layout.folders.filter(f=>f.id!==folder.id);
-    if(state.currentFolderId===folder.id)state.currentFolderId=folder.parentId||null;
-    saveWorkspace();renderWorkspace();renderGroups();toast('Folder removed locally. Its contents were preserved.');
+    showActionConfirmation({
+      title: 'Remove this folder?', subject: folder.name,
+      context: 'Local folder · Browser workspace',
+      description: 'Child folders and files will move to the parent folder. This action only changes the browser layout; no server files are deleted.',
+      confirmLabel: 'Remove folder', busyLabel: 'Removing…',
+      onConfirm: () => {
+        for(const f of state.layout.folders)if(f.groupId===folder.groupId&&f.parentId===folder.id)f.parentId=folder.parentId||null;
+        for(const p of state.layout.placements)if(p.groupId===folder.groupId&&p.folderId===folder.id)p.folderId=folder.parentId||null;
+        state.layout.folders=state.layout.folders.filter(f=>f.id!==folder.id);
+        if(state.currentFolderId===folder.id)state.currentFolderId=folder.parentId||null;
+        saveWorkspace();renderWorkspace();renderGroups();toast('Temporary folder removed from this session.');
+      }
+    });
   }
 
   function renderPickerFiles() {
     const list=$('pickFilesList');list.replaceChildren();const query=$('pickFileSearch').value.toLowerCase().trim();
-    const files=[...state.fileInventory.values()].filter(f=>String(f.fileName||'').toLowerCase().includes(query));
+    const files=[...state.myDriveInventory.values()].filter(f=>String(f.fileName||'').toLowerCase().includes(query));
     files.sort((a,b)=>String(a.fileName||'').localeCompare(b.fileName||''));
     if (!files.length) {const empty=document.createElement('p');empty.className='helper-text';empty.style.padding='16px';empty.textContent='No loaded files match the filter. Load more from your backend.';list.append(empty);}
     files.forEach(file=>{
@@ -2319,7 +3079,7 @@ body.group-page .section {margin-top:19px}
       const text=document.createElement('span');text.innerHTML=`<strong>${escaped(file.fileName||'File')}</strong><span class="meta">${escaped(formatBytes(file.sizeBytes))} · ${escaped(file.contentType||'File')}</span>`;
       row.append(box,text);list.append(row);
     });
-    $('pickFileStatus').textContent=`${state.fileInventory.size} loaded · ${state.pickerSelected.size} selected`;
+    $('pickFileStatus').textContent=`${state.myDriveInventory.size} from My Drive · ${state.pickerSelected.size} selected`;
     $('loadMorePickFiles').disabled=!state.pickerHasNext||state.pickerBusy;
   }
 
@@ -2342,12 +3102,33 @@ body.group-page .section {margin-top:19px}
     $('pickFileSearch').value='';renderPickerFiles();displayModal('pickFilesModal',true);loadPickerPage(0);
   }
 
-  function addPickedFiles() {
+  async function addPickedFiles() {
     const selected=[...state.pickerSelected];
     if(!selected.length)return toast('Select at least one file.',true);
-    let added=0;
-    for(const id of selected){const file=state.fileInventory.get(id);if(file&&placeFile(file,state.activeGroupId,state.currentFolderId))added++;}
-    displayModal('pickFilesModal',false);renderWorkspace();toast(`${added} file${added===1?'':'s'} placed locally. Server sharing permissions are unchanged.`);
+    const groupId=state.activeGroupId,folderId=state.currentFolderId;
+    if(!GROUP_ID_RE.test(groupId))return toast('Open a valid group first.',true);
+    const button=$('confirmPickFiles');
+    busy(button,true,'Sharing…');
+    let added=0;const failures=[];
+    try {
+      for(const publicFileId of selected){
+        const file=state.fileInventory.get(publicFileId);
+        if(!file){failures.push('File metadata not loaded');continue;}
+        try {
+          // The backend must authorize and persist FileGroupPermissions before 2xx.
+          await jsonRequest(groupAttachUrl(groupId),'POST',{publicFileId});
+          // Do not add a local placement; GET group files must confirm the share.
+          added++;
+        }catch(e){failures.push(`${file.fileName}: ${e.message}`);}
+      }
+      if(added) {
+        displayModal('pickFilesModal',false);
+        await loadGroupFiles(groupId,0);
+      }
+      toast(failures.length
+        ? `${added} file(s) shared; ${failures.length} failed. ${failures[0]}`
+        : `${added} file(s) added to the group on the server.`, Boolean(failures.length));
+    }finally{busy(button,false);}
   }
 
   function openMoveModal(subject) {
@@ -2392,11 +3173,19 @@ body.group-page .section {margin-top:19px}
   }
 
   function removeActivePlacement() {
-    if (!state.activeFileOrigin) return;
-    if(!window.confirm('Remove this file from the browser workspace? The backend file will NOT be deleted.'))return;
-    const {groupId}=state.activeFileOrigin;
-    state.layout.placements=state.layout.placements.filter(p=>!(p.groupId===groupId&&p.fileId===state.activeFile.publicId));
-    saveWorkspace();displayModal('fileActionModal',false);renderWorkspace();renderGroups();toast('Local file placement removed; original file is untouched.');
+    if (!state.activeFileOrigin || !state.activeFile) return;
+    const file = state.activeFile;
+    const groupId = state.activeFileOrigin.groupId;
+    showActionConfirmation({
+      title: 'Remove from workspace?', subject: file.fileName || 'Untitled file',
+      context: 'Local placement · Server file stays available',
+      description: 'The file will disappear from this group workspace in this browser. Your uploaded file is not deleted from My Drive.',
+      confirmLabel: 'Remove placement', busyLabel: 'Removing…',
+      onConfirm: () => {
+        state.layout.placements=state.layout.placements.filter(p=>!(p.groupId===groupId&&p.fileId===file.publicId));
+        saveWorkspace();displayModal('fileActionModal',false);renderWorkspace();renderGroups();toast('Local placement removed. The server file is untouched.');
+      }
+    });
   }
 
   function toggleActiveStar() {
@@ -2404,7 +3193,7 @@ body.group-page .section {margin-top:19px}
     const index=state.layout.stars.findIndex(s=>s.fileId===state.activeFile.publicId);
     if(index>=0)state.layout.stars.splice(index,1);
     else state.layout.stars.push({fileId:state.activeFile.publicId,file:state.activeFile});
-    saveWorkspace();displayModal('fileActionModal',false);if(state.view==='starred')showOther('starred');toast(index>=0?'Removed browser star.':'Starred in this browser.');
+    saveWorkspace();displayModal('fileActionModal',false);if(state.view==='starred')showOther('starred');toast(index>=0?'Removed session-only star.':'Starred for this session only.');
   }
 
   async function copyText(textValue) {
@@ -2414,35 +3203,58 @@ body.group-page .section {margin-top:19px}
 
   async function createGroup(event) {
     event.preventDefault();
-    const button=$('createGroupSubmit');let payload;
+    const button=$('createGroupSubmit');
+    const mode=document.querySelector('input[name="createFileSource"]:checked')?.value||'none';
+    let payload,uploadInput=null;
     try {
       const groupName=$('groupName').value.trim();
       if(!groupName||groupName.length>50)throw new Error('Group names must be 1–50 characters.');
-      payload={groupName,members:getEditorMembers('createMemberRows'),file:$('groupFileSelector').value||null};
+      payload={groupName,members:getEditorMembers('createMemberRows'),file:null};
+      if(mode==='drive') {
+        payload.file=$('groupFileSelector').value;
+        if(!GROUP_ID_RE.test(payload.file))throw new Error('Select a valid file from My Drive.');
+      }else if(mode==='upload') {
+        uploadInput=$('createGroupUploadInput').files?.[0];
+        if(!uploadInput)throw new Error('Select a file to upload.');
+      }
     }catch(e){toast(e.message,true);return;}
-    busy(button,true,'Creating…');
+    busy(button,true,uploadInput?'Uploading file…':'Creating…');
     try {
+      if(uploadInput) {
+        // Group does not exist yet. First upload to My Drive, then pass its UUID
+        // to the existing atomic create-group operation (subject to server implementation).
+        if(state.pendingCreateUpload?.file===uploadInput) {
+          payload.file=state.pendingCreateUpload.publicId;
+        }else {
+          const uploaded=await uploadOneFile(uploadInput,null);
+          payload.file=uploaded.publicId;
+          state.pendingCreateUpload={file:uploadInput,publicId:uploaded.publicId};
+        }
+        $('createGroupUploadStatus').textContent='File uploaded to My Drive. Creating group with its public UUID…';
+        button.textContent='Creating…';
+      }
       const data=await jsonRequest(`${API}/create-group`,'POST',payload);
       const serverGroup=data?.groups;
-      if(!serverGroup?.groupPublicId||!GROUP_ID_RE.test(serverGroup.groupPublicId))throw new Error(data?.message||'Server did not confirm group creation.');
+      if(!serverGroup?.groupPublicId||!GROUP_ID_RE.test(serverGroup.groupPublicId))
+        throw new Error(data?.message||'Server did not confirm group creation.');
       rememberGroup({groupPublicId:serverGroup.groupPublicId,groupName:serverGroup.groupName||payload.groupName,groupMembersResponse:data.groupMembersResponse||[]});
-      if(payload.file){
-        const file=state.fileInventory.get(payload.file)||state.files.find(f=>f.publicId===payload.file);
-        if(file)placeFile(file,serverGroup.groupPublicId,null);
-      }
+      // Do not display any starter file until GET /groups/{id}/files returns it.
+      // The create-group response is not a file-listing response.
+      state.pendingCreateUpload=null;
       displayModal('createGroupModal',false);
       showView('groups');
-      toast(data.message||'Group created on the backend.');
-      // Use the successfully created group immediately, then reconcile the gallery
-      // with the actual GET /groups response.
+      toast(data.message || 'Group created. Files will be loaded from the server.');
       await openGroup(serverGroup.groupPublicId);
       await loadGroups({quiet:true});
-    }catch(e){toast(`Create group failed: ${e.message}`,true);}
-    finally{busy(button,false);}
+    }catch(e){
+      if(uploadInput && state.pendingCreateUpload?.file===uploadInput)
+        $('createGroupUploadStatus').textContent='The upload succeeded, but group creation failed. The file remains in My Drive. Retry uses the same file UUID.';
+      toast(`Create group failed: ${e.message}`,true);
+    }finally{busy(button,false);}
   }
   function showGroupMembers(groupId, groupName=null) {
     state.activeGroupId=groupId;
-    const group=state.groups.find(g=>g.groupPublicId===groupId);
+    const group=findLoadedGroup(groupId);
     $('selectedGroupTitle').textContent=groupName||group?.groupName||`Group ${groupId.slice(0,8)}`;
     $('openAddMembers').disabled=false;
     renderAvatars($('workspaceAvatars'),group?.memberSample);
@@ -2468,38 +3280,108 @@ body.group-page .section {margin-top:19px}
     $('memberPageIndicator').textContent=`Page ${state.memberPage+1}`;
     $('peopleSummary').textContent=`${activeMembers(state.groupMembers).length}${state.memberHasNext?'+':''} active on this page`;
   }
-  async function loadGroupMembers(groupId,page=0) {
-    if (!GROUP_ID_RE.test(groupId)||page<0) return;
-    if (state.busyMemberLoad && state.loadingGroupId===groupId) return;
-    const seq=++state.memberLoadSeq;
-    state.busyMemberLoad=true; state.loadingGroupId=groupId;
-    if (state.activeGroupId === groupId) $('groupMessage').textContent='Loading members from backend…';
-    try {
-      const data=await request(`${API}/${encodeURIComponent(groupId)}/group-members?page=${page}&pageSize=25`);
-      if (!data?.groupMembers||!Array.isArray(data.groupMembers.content)) throw new Error(data?.message||'Invalid group-members response.');
-      if ((state.activeGroupId!==groupId && state.peopleGroupId!==groupId) || seq!==state.memberLoadSeq) return;
-      const slice=data.groupMembers;
-      state.memberPage=Number.isInteger(slice.number)?slice.number:page;
-      state.groupMembers=activeMembers(slice.content);
-      state.memberHasNext=slice.hasNext===true||(slice.hasNext==null&&slice.last===false);
-      if (state.activeGroupId===groupId) $('groupMessage').textContent=data.message||'Group members loaded from the backend.';
-      state.busyMemberLoad=false;renderMembers();
-      if (state.peopleGroupId===groupId) $('peopleSummary').textContent=`${state.groupMembers.length}${state.memberHasNext?'+':''} active people`;
-    } catch(error) {
-      if (state.activeGroupId===groupId || state.peopleGroupId===groupId) {
-        if (state.activeGroupId===groupId) $('groupMessage').textContent=`Could not retrieve the latest member page: ${error.message}. Showing members from GET /groups.`;
-        renderMembers();
-        toast(`Group members: ${error.message}`,true);
+  async function loadGroupMembers(groupId, page = 0, {force = false} = {}) {
+    if (!GROUP_ID_RE.test(groupId) || !Number.isSafeInteger(page) || page < 0) return false;
+    const key = `${groupId}:${page}`;
+    if (!force && state.memberLoadedGroupId === groupId && state.memberLoadedPage === page) {
+      renderMembers();
+      return true;
+    }
+    // Same request already running: do not issue another HTTP request.
+    if (state.memberLoadPromise && state.memberLoadKey === key) return state.memberLoadPromise;
+    const seq = ++state.memberLoadSeq;
+    state.busyMemberLoad = true;
+    state.loadingGroupId = groupId;
+    state.memberLoadKey = key;
+    if (state.activeGroupId === groupId) $('groupMessage').textContent = 'Loading members from backend…';
+    renderMembers();
+    const job = (async () => {
+      try {
+        const data = await request(`${API}/${encodeURIComponent(groupId)}/group-members?page=${page}&pageSize=${MEMBER_PAGE_SIZE}`);
+        if (!data?.groupMembers || !Array.isArray(data.groupMembers.content))
+          throw new Error(data?.message || 'Invalid group-members response.');
+        if (seq !== state.memberLoadSeq) return false;
+        if (state.activeGroupId !== groupId && state.peopleGroupId !== groupId) return false;
+        const slice = data.groupMembers;
+        if (page > 0 && slice.content.length === 0) {
+          // An empty next page should not erase the current visible page.
+          state.memberHasNext = false;
+          toast('There are no more group-member pages.');
+          return true;
+        }
+        state.memberPage = Number.isInteger(slice.number) ? slice.number : page;
+        state.groupMembers = activeMembers(slice.content);
+        state.memberHasNext = slice.hasNext === true || (slice.hasNext == null && slice.last === false);
+        state.memberLoadedGroupId = groupId;
+        state.memberLoadedPage = state.memberPage;
+        if (state.activeGroupId === groupId)
+          $('groupMessage').textContent = data.message || 'Group members loaded from the backend.';
+        return true;
+      } catch (error) {
+        if (seq === state.memberLoadSeq && (state.activeGroupId === groupId || state.peopleGroupId === groupId)) {
+          if (state.activeGroupId === groupId)
+            $('groupMessage').textContent = `Members unavailable: ${error.message}.`;
+          toast(`Group members: ${error.message}`, true);
+        }
+        return false;
+      } finally {
+        if (seq === state.memberLoadSeq) {
+          state.busyMemberLoad = false;
+          state.loadingGroupId = null;
+          renderMembers();
+        }
       }
-    } finally { if(seq===state.memberLoadSeq) state.busyMemberLoad=false; }
+    })();
+    state.memberLoadPromise = job;
+    try { return await job; }
+    finally {
+      if (state.memberLoadPromise === job) {
+        state.memberLoadPromise = null;
+        state.memberLoadKey = null;
+      }
+    }
   }
+
+  function closeInviteCard({restoreFocus = true} = {}) {
+    const invite = $('addMemberModal');
+    if (!invite.classList.contains('open')) return;
+    const wasStacked = invite.classList.contains('invite-stack-layer');
+    displayModal('addMemberModal', false);
+    invite.classList.remove('invite-stack-layer');
+    const people = $('peopleIsland');
+    people.classList.remove('invite-companion');
+    if (wasStacked && people.classList.contains('open')) {
+      people.inert = false;
+      people.setAttribute('aria-hidden', 'false');
+    }
+    state.memberActionGroupId = null;
+    if (restoreFocus) {
+      const target = wasStacked && people.classList.contains('open')
+        ? $('peopleInvite') : state.inviteReturnFocus;
+      if (target?.isConnected) target.focus({preventScroll:true});
+    }
+    state.inviteReturnFocus = null;
+  }
+
   function openAddMembersModal() {
     const target=state.peopleGroupId || state.activeGroupId;
     if (!target) { toast('Select a group first.', true); return; }
+    const people = $('peopleIsland');
+    const stacked = people.classList.contains('open') && state.peopleGroupId === target;
     state.memberActionGroupId=target;
+    state.inviteReturnFocus=document.activeElement;
     $('addMemberForm').reset();
     $('addMemberRows').replaceChildren();
+    $('inviteError').hidden = true;
+    $('inviteError').textContent = '';
+    $('inviteContext').textContent = `Invite up to four people to ${findLoadedGroup(target)?.groupName || 'this group'}.`;
     addMemberEditorRow('addMemberRows');
+    $('addMemberModal').classList.toggle('invite-stack-layer', stacked);
+    if (stacked) {
+      people.classList.add('invite-companion');
+      people.inert = true; // Topmost dialog owns keyboard navigation.
+      people.setAttribute('aria-hidden','true');
+    }
     displayModal('addMemberModal', true);
   }
   async function addMembers(event) {
@@ -2510,7 +3392,7 @@ body.group-page .section {margin-top:19px}
     try {
       members = getEditorMembers('addMemberRows');
       if (!members.length) throw new Error('Add at least one member.');
-    } catch (error) { toast(error.message, true); return; }
+    } catch (error) { $('inviteError').textContent=error.message; $('inviteError').hidden=false; return; }
     const button = $('addMemberSubmit');
     busy(button, true, 'Adding…');
     try {
@@ -2518,42 +3400,358 @@ body.group-page .section {margin-top:19px}
         publicGroupId: target,
         members
       });
-      displayModal('addMemberModal', false);
+      closeInviteCard();
       toast(data?.message || 'Member request accepted. Refreshing membership from the server.');
       await loadGroups({quiet:true});
-      await loadGroupMembers(target, 0);
-    } catch (error) { toast(`Add members failed: ${error.message}`, true); }
-    finally { busy(button, false); }
+      await loadGroupMembers(target, 0, {force:true});
+    } catch (error) {
+      $('inviteError').textContent = error.message || 'Could not add members.';
+      $('inviteError').hidden = false;
+    } finally { busy(button, false); }
   }
-  async function removeMember(member) {
-    const target=state.peopleGroupId || state.activeGroupId;
+  function removeMember(member) {
+    const target = state.peopleGroupId || state.activeGroupId;
     if (!target || !member.email || !member.groupRole) return;
-    if (!window.confirm(`Remove ${member.email} from this group?`)) return;
-    try {
-      await jsonRequest(`${API}/remove-group-member`, 'DELETE', {
-        publicGroupId: target,
-        groupMembersRequest: [{ email: member.email, role: member.groupRole }]
-      });
-      toast(`${member.email} removal request completed.`);
-      await loadGroups({quiet:true});
-      await loadGroupMembers(target, state.memberPage);
-    } catch (error) { toast(`Remove member failed: ${error.message}`, true); }
+    if (member.groupRole === 'OWNER') return toast('The owner cannot be removed from this panel.', true);
+    const groupName = findLoadedGroup(target)?.groupName || 'this group';
+    const email = member.email;
+    const role = member.groupRole;
+    showActionConfirmation({
+      title: 'Remove team member?', subject: email,
+      context: `${role} · ${groupName}`,
+      description: 'This sends a membership removal request to PencilDrive. The member will disappear from the group after the backend confirms the change.',
+      confirmLabel: 'Remove member', busyLabel: 'Removing member…',
+      onConfirm: async () => {
+        await jsonRequest(`${API}/remove-group-member`, 'DELETE', {
+          publicGroupId: target,
+          groupMembersRequest: [{ email, role }]
+        });
+        toast(`${email} was removed from ${groupName}.`);
+        await loadGroups({quiet:true});
+        await loadGroupMembers(target, 0, {force:true});
+      }
+    });
   }
+
+  // Both My Drive and group workspaces use ONE binary endpoint.
+  // When the file was opened from a group, send publicGroupId as CONTEXT ONLY.
+  // The server must independently verify membership and FileGroupPermissions.
+  function binaryFileUrl(file, origin = null, download = false) {
+    const publicId = String(file?.publicId || '');
+    if (!GROUP_ID_RE.test(publicId)) {
+      throw new Error('The file does not have a valid public UUID.');
+    }
+    // Prefer the explicit caller context; preserve context of a file returned by
+    // GET /groups/{groupPublicId}/files even if a later UI handler omits origin.
+    // My Drive objects are NEVER tagged, so they use the owner-only URL.
+    // The group UUID is a selector, not permission: Spring Boot must authorize access.
+    const groupPublicId = origin?.groupPublicId ?? origin?.groupId
+      ?? file?.__pencilDriveGroupPublicId ?? null;
+    const params = new URLSearchParams();
+    if (groupPublicId != null) {
+      if (!GROUP_ID_RE.test(String(groupPublicId))) {
+        throw new Error('Invalid source group UUID.');
+      }
+      params.set('publicGroupId', String(groupPublicId));
+    }
+    if (download) params.set('download', 'true');
+    const suffix = params.toString();
+    return `${API}/files/${encodeURIComponent(publicId)}${suffix ? '?' + suffix : ''}`;
+  }
+  function fileMime(file, responseMime) {
+    const headerType = String(responseMime || '').split(';')[0].trim().toLowerCase();
+    if (headerType === 'text/html' || headerType === 'application/xhtml+xml' || headerType === 'image/svg+xml') return 'unsupported';
+    if (headerType && headerType !== 'application/octet-stream') return headerType;
+    const storedType = String(file.contentType || '').split(';')[0].trim().toLowerCase();
+    if (storedType === 'text/html' || storedType === 'application/xhtml+xml' || storedType === 'image/svg+xml') return 'unsupported';
+    return storedType || headerType || 'application/octet-stream';
+  }
+  // Loads browser-side DOCX renderer only when a user previews a Word file.
+  // Exact library versions are pinned; host local copies in production for stronger CSP/offline support.
+  let docxRendererPromise = null;
+  function loadPreviewLibrary(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = false;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Could not load the DOCX preview library. Check your internet connection or CSP.'));
+      document.head.appendChild(script);
+    });
+  }
+  function ensureDocxRenderer() {
+    if (window.docx && typeof window.docx.renderAsync === 'function') return Promise.resolve();
+    if (!docxRendererPromise) {
+      docxRendererPromise = (async () => {
+        if (!window.JSZip) {
+          await loadPreviewLibrary('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+        }
+        await loadPreviewLibrary('https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js');
+        if (!window.docx || typeof window.docx.renderAsync !== 'function') {
+          throw new Error('DOCX renderer did not initialize.');
+        }
+      })().catch(error => {docxRendererPromise = null; throw error;});
+    }
+    return docxRendererPromise;
+  }
+  function previewKind(mime, fileName = '') {
+    if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || (mime === 'application/octet-stream' && /\.docx$/i.test(fileName))) return 'docx';
+    if (mime === 'application/pdf') return 'pdf';
+    if (/^image\/(?:png|jpeg|gif|webp|bmp)$/.test(mime)) return 'image';
+    if (/^video\/(?:mp4|webm|ogg)$/.test(mime)) return 'video';
+    if (/^audio\/(?:mpeg|mp4|ogg|wav|webm|x-wav)$/.test(mime)) return 'audio';
+    if (mime === 'text/plain' || mime === 'text/csv' || mime === 'application/json' || mime === 'text/markdown' || mime === 'application/xml' || mime === 'text/xml') return 'text';
+    return 'unsupported';
+  }
+  function previewMessage(title, message) {
+    const wrap = document.createElement('div');
+    wrap.className = 'file-preview-message';
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const detail = document.createElement('div');
+    detail.textContent = message;
+    wrap.append(heading, detail);
+    $('filePreviewStage').replaceChildren(wrap);
+  }
+  function closeFilePreview() {
+    if (previewAbortController) previewAbortController.abort();
+    previewAbortController = null;
+    previewSelectedFile = null;
+    previewSelectedOrigin = null;
+    $('filePreviewStage').classList.remove('pencildrive-docx-mode');
+    $('filePreviewStage').replaceChildren();
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+    displayModal('filePreviewModal', false);
+  }
+  async function previewFile(file, origin = null) {
+    if (!file) return;
+    if (file.status && file.status !== 'READY') return toast('The file is not READY for viewing.', true);
+    let url;
+    try { url = binaryFileUrl(file, origin); }
+    catch (error) { return toast(error.message, true); }
+    displayModal('fileActionModal', false);
+    closeFilePreview();
+    previewSelectedFile = file;
+    previewSelectedOrigin = origin || (file.__pencilDriveGroupPublicId
+      ? {groupPublicId: file.__pencilDriveGroupPublicId} : null);
+    $('filePreviewTitle').textContent = file.fileName || 'Untitled file';
+    $('filePreviewDescription').textContent = 'Opening from your secure PencilDrive storage';
+    $('filePreviewMeta').textContent = `${formatBytes(file.sizeBytes)} · ${file.contentType || 'File'}`;
+    displayModal('filePreviewModal', true);
+    const declaredMime = fileMime(file, '');
+    if (previewKind(declaredMime, file.fileName) === 'unsupported') {
+      previewMessage('No browser preview for this format', 'This document cannot be displayed natively in Chrome. Choose Download to open it in a compatible application.');
+      $('filePreviewDescription').textContent = 'Download available · preview unsupported';
+      return;
+    }
+    previewMessage('Loading file', 'Checking permission and retrieving the file…');
+    if (Number(file.sizeBytes || 0) > MAX_INLINE_PREVIEW_BYTES) {
+      return previewMessage('Preview is too large', 'Files larger than 50 MB can be downloaded instead.');
+    }
+    const controller = new AbortController();
+    previewAbortController = controller;
+    try {
+      const response = await fetch(url, {method:'GET', credentials:'same-origin', cache:'no-store', headers:{Accept:'*/*'}, signal:controller.signal});
+      if (controller !== previewAbortController) return;
+      if (response.status === 401 || (response.redirected && /\/login(?:\?|$)/.test(new URL(response.url).pathname))) {
+        window.location.replace(LOGIN_URL);
+        throw new Error('Your session expired. Please sign in again.');
+      }
+      if (!response.ok) {
+        let detail = `Could not open file (HTTP ${response.status}).`;
+        const type = response.headers.get('content-type') || '';
+        if (type.includes('json')) {
+          try { detail = errorText(await response.json(), response.status); } catch (_) {}
+        }
+        if ((response.status === 403 || response.status === 404) && (origin?.groupPublicId || origin?.groupId || file.__pencilDriveGroupPublicId)) {
+          detail = `This file is listed in the group, but its contents could not be opened (HTTP ${response.status}). Verify that FileDownloadService accepts publicGroupId, checks active membership and group-file READ access, and that the file is READY.`;
+        }
+        throw new Error(detail);
+      }
+      const contentType = response.headers.get('content-type') || '';
+      const mime = fileMime(file, contentType);
+      const kind = previewKind(mime, file.fileName);
+      if (kind === 'unsupported') {
+        previewMessage('No browser preview for this format', 'Use Download to open this file in a suitable application.');
+        $('filePreviewDescription').textContent = 'Download available';
+        return;
+      }
+      const length = Number(response.headers.get('content-length') || 0);
+      if (length > MAX_INLINE_PREVIEW_BYTES) {
+        previewMessage('Preview is too large', 'Files larger than 50 MB can be downloaded instead.');
+        return;
+      }
+      const blob = await response.blob();
+      if (controller !== previewAbortController) return;
+      if (blob.size > MAX_INLINE_PREVIEW_BYTES) {
+        previewMessage('Preview is too large', 'Download the file instead.');
+        return;
+      }
+      const stage = $('filePreviewStage');
+      stage.classList.toggle('pencildrive-docx-mode', kind === 'docx');
+      if (kind === 'text') {
+        const pre = document.createElement('pre');
+        pre.textContent = await blob.text(); // textContent prevents stored XSS from code files.
+        if (controller !== previewAbortController) return;
+        stage.replaceChildren(pre);
+      } else if (kind === 'docx') {
+        // Render in a detached container first, so closing/opening another file cannot
+        // append stale content to the current viewer. No DOCX bytes go to any third-party API.
+        previewMessage('Rendering Word document', 'Preparing pages in your browser…');
+        await ensureDocxRenderer();
+        if (controller !== previewAbortController) return;
+        const docxScroll = document.createElement('div');
+        docxScroll.className = 'pencildrive-docx-scroll';
+        // Skip alternate HTML chunks (untrusted HTML embedded in DOCX).
+        await window.docx.renderAsync(blob, docxScroll, docxScroll, {
+          className: 'pencildrive-docx',
+          inWrapper: true,
+          breakPages: true,
+          renderAltChunks: false,
+          renderComments: false,
+          useBase64URL: true
+        });
+        if (controller !== previewAbortController) return;
+        stage.replaceChildren(docxScroll);
+      } else {
+        // Use a known safe MIME; do not let arbitrary HTML/SVG execute in our origin.
+        const safeBlob = new Blob([blob], {type:mime});
+        previewObjectUrl = URL.createObjectURL(safeBlob);
+        let element;
+        if (kind === 'pdf') {
+          element = document.createElement('iframe');
+          element.title = `Preview of ${file.fileName || 'file'}`;
+          element.src = previewObjectUrl;
+        } else if (kind === 'image') {
+          element = document.createElement('img');
+          element.alt = file.fileName || 'Image preview';
+          element.src = previewObjectUrl;
+        } else if (kind === 'video') {
+          element = document.createElement('video');
+          element.controls = true;
+          element.preload = 'metadata';
+          element.src = previewObjectUrl;
+        } else {
+          element = document.createElement('audio');
+          element.controls = true;
+          element.preload = 'metadata';
+          element.src = previewObjectUrl;
+        }
+        stage.replaceChildren(element);
+      }
+      $('filePreviewDescription').textContent = 'Secure preview · authenticated as the signed-in user';
+      $('filePreviewMeta').textContent = `${formatBytes(blob.size)} · ${mime}`;
+    } catch(error) {
+      if (error.name !== 'AbortError' && controller === previewAbortController) {
+        previewMessage('Unable to preview this file', error.message);
+        $('filePreviewDescription').textContent = 'Preview failed';
+      }
+    }
+  }
+  function downloadFile(file, origin = null) {
+    let url;
+    try { url = binaryFileUrl(file, origin, true); }
+    catch (error) { return toast(error.message, true); }
+    if (file.status && file.status !== 'READY') return toast('The file is not READY for download.', true);
+    // Native browser streaming; Spring validates the caller regardless of publicGroupId.
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = String(file.fileName || 'download').replace(/[\\/]/g, '_');
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  }
+
+
+  function isFileOwner(file) {
+    const owner = String(file?.owner || '').trim().toLowerCase();
+    const signedIn = String(state.profile?.email || '').trim().toLowerCase();
+    // With an unknown identity, do not assume ownership; the service enforces permissions.
+    return Boolean(owner && signedIn && owner === signedIn);
+  }
+
+  function closeFilePermissions() {
+    if ($('saveFilePermissions').disabled) return; // Keep the form visible while saving.
+    displayModal('filePermissionsModal', false);
+    permissionContext = null;
+    $('filePermissionBits').value = '';
+    $('filePermissionDescription').textContent = 'Choose an access level for this group.';
+    $('filePermissionError').hidden = true;
+  }
+
+  function openFilePermissions() {
+    const file = state.activeFile;
+    const origin = state.activeFileOrigin;
+    const groupId = origin?.groupPublicId || origin?.groupId;
+    if (!file || !GROUP_ID_RE.test(String(file.publicId || '')) || !GROUP_ID_RE.test(String(groupId || '')))
+      return toast('Open a shared file from its group workspace to change group permissions.', true);
+    if (!isFileOwner(file)) return toast('Only the file owner can change this group file permission.', true);
+    if (!state.profile?.email) return toast('Cannot identify the signed-in account. Reload your profile first.', true);
+    permissionContext = {groupId, fileId:file.publicId, fileName:file.fileName || 'File'};
+    $('permissionFileName').textContent = permissionContext.fileName;
+    $('filePermissionBits').value = '';
+    $('filePermissionDescription').textContent = 'Choose an access level for this group.';
+    $('filePermissionError').hidden = true;
+    displayModal('fileActionModal',false);
+    displayModal('filePermissionsModal',true);
+    $('filePermissionBits').focus({preventScroll:true});
+  }
+
+  async function updateGroupFilePermissions(event) {
+    event.preventDefault();
+    if (!permissionContext || !state.profile?.email) return;
+    const {groupId, fileId, fileName} = permissionContext;
+    const rawBits = $('filePermissionBits').value;
+    const bits = Number(rawBits);
+    if (rawBits === '' || !PERMISSION_PRESETS.has(bits)) {
+      $('filePermissionError').textContent = 'Choose a valid permission preset.';
+      $('filePermissionError').hidden = false;
+      return;
+    }
+    const button = $('saveFilePermissions');
+    $('filePermissionError').hidden = true;
+    busy(button,true,'Saving…');
+    try {
+      // PUT with JSON matches the controller + UpdatePermissionRequest DTO contract.
+      // The API must check the actor's authorization and group-file mapping.
+      const path = `${API}/groups/${encodeURIComponent(groupId)}/files/${encodeURIComponent(fileId)}/permissions`;
+      await jsonRequest(path, 'PUT', {permissionBits:bits}); // 204 No Content -> null
+      displayModal('filePermissionsModal',false);
+      permissionContext = null;
+      toast(`Group permissions updated for ${fileName}.`);
+      // No redundant file/member reload here. The current API does not expose bits.
+    } catch (error) {
+      $('filePermissionError').textContent = `The server did not update permissions: ${error.message}`;
+      $('filePermissionError').hidden = false;
+    } finally {
+      busy(button,false);
+    }
+  }
+
   function openFileActions(file,origin=null) {
     state.activeFile=file;state.activeFileOrigin=origin;
+    const groupContext = origin?.groupPublicId || origin?.groupId;
+    // Only a file opened from a group exposes the permission action.
+    // Only the signed-in file owner can manage the group permission bits.
+    $('editGroupPermissionsAction').hidden = !(GROUP_ID_RE.test(String(groupContext || '')) && isFileOwner(file));
     $('fileActionsDescription').textContent=file.fileName||'File';
-    $('moveFileAction').disabled=!state.groups.length;
-    $('organizeFileAction').disabled=!state.groups.length;
-    $('removeFileFromGroupAction').hidden=!origin;
+    $('moveFileAction').disabled = true; // No persistent folder/move API yet.
+    $('organizeFileAction').disabled = true; // No move/attach-from-menu endpoint yet.
+    $('removeFileFromGroupAction').hidden = !origin;
+    $('removeFileFromGroupAction').disabled = true; // No unshare/removal API yet.
+    $('previewFileAction').disabled=!file.publicId || (file.status && file.status!=='READY');
+    $('downloadFileAction').disabled=!file.publicId || (file.status && file.status!=='READY');
     const starred=state.layout.stars.some(s=>s.fileId===file.publicId);
-    $('starFileAction').querySelector('strong').textContent=starred?'Unstar in browser':'Star in browser';
+    $('starFileAction').querySelector('strong').textContent=starred?'Unstar (session only)':'Star (session only)';
     displayModal('fileActionModal',true);
   }
   function showOther(view) {
     const root=$('otherViewContent');root.replaceChildren();
     if(view==='starred') {
-      const h=document.createElement('h2');h.textContent='Starred in this browser';
-      const p=document.createElement('p');p.textContent='Browser-only bookmarks; backend starring has not been implemented.';root.append(h,p);
+      const h=document.createElement('h2');h.textContent='Starred this session';
+      const p=document.createElement('p');p.textContent='Temporary, memory-only stars; backend starring has not been implemented.';root.append(h,p);
       state.layout.stars.forEach(s=>{
         const file=state.fileInventory.get(s.fileId)||s.file;
         if(!file)return;
@@ -2561,7 +3759,7 @@ body.group-page .section {margin-top:19px}
         const name=document.createElement('strong');name.textContent=`☆  ${file.fileName}`;
         const button=document.createElement('button');button.textContent='•••';button.addEventListener('click',()=>openFileActions(file));row.append(name,button);root.append(row);
       });
-      if(!state.layout.stars.length){const p=document.createElement('p');p.textContent='No starred files yet. Open a file’s three-dot menu to star it here.';root.append(p);}
+      if(!state.layout.stars.length){const p=document.createElement('p');p.textContent='No session stars yet. Open a file’s three-dot menu to star it temporarily.';root.append(p);}
       return;
     }
     const descriptions={
@@ -2591,7 +3789,7 @@ body.group-page .section {margin-top:19px}
       drive:['Your files, all in one place.','Files returned by your authenticated Spring Boot API.'],
       groups:['People, projects, everything together.','Create a group, enter its workspace and organize nested folders and files.'],
       shared:['Shared with you.','Backend implementation is still pending.'],
-      starred:['Your favorites at a glance.','Files starred locally in this browser.'],
+      starred:['Your favorites at a glance.','Temporary session stars until server starring is available.'],
       trash:['Trash and recovery.','Server-side trash and restore are not available yet.'],
       storage:['Know your storage.','Storage usage from your authenticated account.']
     };
@@ -2599,7 +3797,10 @@ body.group-page .section {margin-top:19px}
     $('heroDescription').textContent=headers[view]?.[1]||'';
     document.querySelectorAll('.nav-item[data-view]').forEach(node=>node.classList.toggle('active',node.dataset.view===view));
     $('sidebar').classList.remove('open');
-    if(view==='groups'){showGroupsGallery({navigate:false});loadGroups({quiet:true});}
+    if(view==='groups'){
+      showGroupsGallery({navigate:false});
+      if(!state.groupsLoaded && !state.groupsLoading) loadGroups({quiet:true,page:0});
+    }
     if (navigate) setAddress(view);
     if(!isFiles&&view!=='groups')showOther(view);
     if(view==='drive')loadFiles(0);
@@ -2635,8 +3836,17 @@ body.group-page .section {margin-top:19px}
     });
     $('previousPage').addEventListener('click',()=>loadFiles(state.filePage-1));
     $('nextPage').addEventListener('click',()=>loadFiles(state.filePage+1));
-    $('previousMembers').addEventListener('click',()=>loadGroupMembers(state.activeGroupId,state.memberPage-1));
-    $('nextMembers').addEventListener('click',()=>loadGroupMembers(state.activeGroupId,state.memberPage+1));
+    $('previousMembers').addEventListener('click',()=>{
+      const id=state.peopleGroupId||state.activeGroupId;
+      if (!id || state.memberPage<=0) return;
+      // Page 0 is already in the loaded group-list response; no extra API call.
+      if (state.memberPage===1) useGroupMemberSummary(id,{hasNextOverride:true});
+      else loadGroupMembers(id,state.memberPage-1);
+    });
+    $('nextMembers').addEventListener('click',()=>{
+      const id=state.peopleGroupId||state.activeGroupId;
+      if(id&&state.memberHasNext)loadGroupMembers(id,state.memberPage+1);
+    });
     $('profileButton').addEventListener('click',openProfile);$('closeProfile').addEventListener('click',closeProfile);
     $('profileOverlay').addEventListener('click',closeProfile);$('signOutButton').addEventListener('click',signOut);
     document.querySelectorAll('[data-unavailable]').forEach(button=>button.addEventListener('click',()=>toast(button.dataset.unavailable,true)));
@@ -2644,38 +3854,62 @@ body.group-page .section {margin-top:19px}
     $('closeModal').addEventListener('click',()=>displayModal('newModal',false));
     document.querySelectorAll('[data-new]').forEach(node=>node.addEventListener('click',()=>{
       const action=node.dataset.new;displayModal('newModal',false);
-      if(action==='upload'){state.uploadTarget=state.view==='groups'&&state.activeGroupId?{groupId:state.activeGroupId,folderId:state.currentFolderId}:null;$('hiddenFileInput').click();}
+      if(action==='upload') {
+        if (state.view === 'groups' && state.activeGroupId) openGroupUploadModal();
+        else { state.uploadTarget = null; $('hiddenFileInput').click(); }
+      }
       else if(action==='group')openCreateGroupModal();
       else if(action==='folder')openFolderModal();
       else toast('This feature has no backend endpoint yet.',true);
     }));
     $('uploadButton').addEventListener('click',()=>{
-      state.uploadTarget=state.view==='groups'&&state.activeGroupId?{groupId:state.activeGroupId,folderId:state.currentFolderId}:null;
-      $('hiddenFileInput').click();
+      if (state.view === 'groups' && state.activeGroupId) openGroupUploadModal();
+      else { state.uploadTarget = null; $('hiddenFileInput').click(); }
     });
-    $('uploadIntoGroup').addEventListener('click',()=>{
-      state.uploadTarget={groupId:state.activeGroupId,folderId:state.currentFolderId};$('hiddenFileInput').click();
+    $('uploadIntoGroup').addEventListener('click',openGroupUploadModal);
+    $('groupUploadForm').addEventListener('submit',submitGroupUpload);
+    $('cancelGroupUpload').addEventListener('click',closeGroupUploadModal);
+    $('groupUploadBits').addEventListener('change',()=>{
+      const bits = Number($('groupUploadBits').value);
+      $('groupUploadAccessDescription').textContent = PERMISSION_DESCRIPTIONS.get(bits) || 'Choose a group access level.';
     });
+    $('groupTerminalPreview').addEventListener('click', openGroupTerminalPreview);
     $('hiddenFileInput').addEventListener('change',event=>uploadFiles(event.target.files));
     $('openCreateGroup').addEventListener('click',()=>openCreateGroupModal());
     $('createGroupForm').addEventListener('submit',createGroup);
+    document.querySelectorAll('input[name="createFileSource"]').forEach(radio=>radio.addEventListener('change',updateCreateFileMode));
+    $('createGroupUploadInput').addEventListener('change',()=>{state.pendingCreateUpload=null; $('createGroupUploadStatus').textContent='The file uploads to My Drive first; creation then links its public UUID. If group creation fails, the upload stays in My Drive.';});
     $('appendCreateMember').addEventListener('click',()=>addMemberEditorRow('createMemberRows'));
     $('appendAddMember').addEventListener('click',()=>addMemberEditorRow('addMemberRows'));
     $('backToGroups').addEventListener('click',showGroupsGallery);
-    $('groupSearch').addEventListener('input',()=>{state.groupsPage=0;renderGroups();});
-    $('groupSort').addEventListener('change',()=>{state.groupsPage=0;renderGroups();});
-    $('previousGroups').addEventListener('click',()=>{state.groupsPage=Math.max(0,state.groupsPage-1);renderGroups();});
-    $('nextGroups').addEventListener('click',()=>{state.groupsPage++;renderGroups();});
+    $('groupSearch').addEventListener('input',renderGroups); // current slice only
+    $('groupSort').addEventListener('change',renderGroups); // current slice only
+    $('groupPageSelect').addEventListener('change',event=>jumpToGroupPage(Number(event.target.value)+1));
+    $('groupPageJumpForm').addEventListener('submit',event=>{
+      event.preventDefault();
+      jumpToGroupPage($('groupPageNumber').value);
+    });
+    $('previousGroups').addEventListener('click',()=>loadGroups({page:Math.max(0,state.groupsPage-1)}));
+    $('nextGroups').addEventListener('click',()=>{if(state.groupHasNext)loadGroups({page:state.groupsPage+1});});
     $('refreshGroups').addEventListener('click',()=>loadGroups());
+    $('previousGroupFiles').addEventListener('click',()=>{if(state.activeGroupId&&state.groupFilesPage>0)loadGroupFiles(state.activeGroupId,state.groupFilesPage-1);});
+    $('nextGroupFiles').addEventListener('click',()=>{if(state.activeGroupId&&state.groupFilesHasNext)loadGroupFiles(state.activeGroupId,state.groupFilesPage+1);});
+    $('refreshGroupFiles').addEventListener('click',()=>{if(state.activeGroupId)loadGroupFiles(state.activeGroupId,state.groupFilesPage);});
     $('workspaceSearch').addEventListener('input',renderWorkspace);
     $('workspaceSort').addEventListener('change',renderWorkspace);
     $('openAddMembers').addEventListener('click',openAddMembersModal);
     $('workspacePeopleTrigger').addEventListener('click',()=>state.activeGroupId&&openPeopleIsland(state.activeGroupId,$('workspacePeopleTrigger')));
     $('closePeopleIsland').addEventListener('click',()=>closePeopleIsland({restoreFocus:true}));
     $('peopleInvite').addEventListener('click',openAddMembersModal);
-    $('peopleOpenWorkspace').addEventListener('click',()=>state.peopleGroupId&&openGroup(state.peopleGroupId));
+    $('peopleOpenWorkspace').addEventListener('click',()=>{
+      const target = state.peopleGroupId;
+      if (!target) return;
+      if (target === state.activeGroupId) closePeopleIsland();
+      else openGroup(target);
+    });
     document.addEventListener('pointerdown',event=>{
-      if ($('peopleIsland').classList.contains('open') && !event.target.closest('#peopleIsland,.group-tile-icon,.group-tile .avatar-stack,.workspace-people .people-trigger')) closePeopleIsland();
+      if ($('addMemberModal').classList.contains('open')) return;
+      if ($('peopleIsland').classList.contains('open') && !event.target.closest('#peopleIsland,#actionConfirmModal,.group-tile-icon,.group-tile .avatar-stack,.workspace-people .people-trigger')) closePeopleIsland();
     });
     window.addEventListener('popstate',()=>restoreAddress());
     $('addMemberForm').addEventListener('submit',addMembers);
@@ -2695,20 +3929,69 @@ body.group-page .section {margin-top:19px}
       if(!state.activeFile)return;
       openMoveModal({kind:'file',file:state.activeFile,origin:state.activeFileOrigin});
     });
+    $('previewFileAction').addEventListener('click',()=>state.activeFile && previewFile(state.activeFile, state.activeFileOrigin));
+    $('downloadFileAction').addEventListener('click',()=>state.activeFile && downloadFile(state.activeFile, state.activeFileOrigin));
+    $('filePreviewDownload').addEventListener('click',()=>previewSelectedFile && downloadFile(previewSelectedFile, previewSelectedOrigin));
+    $('closeFilePreview').addEventListener('click',closeFilePreview);
+    $('filePreviewModal').addEventListener('click',event=>{
+      if (event.target === $('filePreviewModal')) closeFilePreview();
+    });
     $('starFileAction').addEventListener('click',toggleActiveStar);
+    $('editGroupPermissionsAction').addEventListener('click',openFilePermissions);
+    $('filePermissionBits').addEventListener('change',()=>{
+      const v = Number($('filePermissionBits').value);
+      $('filePermissionDescription').textContent = $('filePermissionBits').value !== '' && PERMISSION_PRESETS.has(v)
+        ? PERMISSION_DESCRIPTIONS.get(v)
+        : 'Choose an access level for this group.';
+    });
+    $('filePermissionForm').addEventListener('submit', updateGroupFilePermissions);
+    $('cancelFilePermissions').addEventListener('click',closeFilePermissions);
     $('copyFileIdAction').addEventListener('click',()=>state.activeFile?.publicId&&copyText(state.activeFile.publicId));
     $('removeFileFromGroupAction').addEventListener('click',removeActivePlacement);
     $('shareFileAction').addEventListener('click',()=>{
       if(!state.activeFile?.publicId)return toast('File public ID not available.',true);
       openCreateGroupModal(state.activeFile.publicId);
     });
-    document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>displayModal(button.dataset.close,false)));
-    document.querySelectorAll('.modal-backdrop').forEach(backdrop=>backdrop.addEventListener('click',e=>{if(e.target===backdrop)displayModal(backdrop.id,false);}));
+    $('actionConfirmSubmit').addEventListener('click', submitActionConfirmation);
+    $('actionConfirmCancel').addEventListener('click', () => closeActionConfirmation());
+    $('actionConfirmModal').addEventListener('click', event => {
+      if (event.target === $('actionConfirmModal')) closeActionConfirmation();
+    });
+    document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>{
+      if(button.dataset.close==='addMemberModal') closeInviteCard();
+      else displayModal(button.dataset.close,false);
+    }));
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop=>backdrop.addEventListener('click',e=>{
+      if (e.target === backdrop && backdrop.id === 'addMemberModal') closeInviteCard();
+      else if (e.target===backdrop && backdrop.id==='filePermissionsModal') closeFilePermissions();
+      else if (e.target===backdrop && backdrop.id==='groupUploadModal') closeGroupUploadModal();
+      else if (e.target===backdrop && backdrop.id!=='actionConfirmModal' && backdrop.id!=='filePreviewModal') displayModal(backdrop.id,false);
+    }));
     $('aiFab').addEventListener('click',openAi);$('closeAi').addEventListener('click',closeAi);$('terminalPreview').addEventListener('click',openAi);
     document.addEventListener('click',e=>{if(!e.target.closest('.dots-button')&&!e.target.closest('.group-more-menu'))document.querySelectorAll('.group-more-menu').forEach(m=>m.remove());});
     document.addEventListener('keydown',e=>{
+      if (trapConfirmationFocus(e)) return;
+      // Keep keyboard focus within the topmost invitation sheet.
+      if (e.key === 'Tab' && $('addMemberModal').classList.contains('open')) {
+        const nodes = [...$('addMemberModal').querySelectorAll('button, input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+          .filter(node => !node.disabled && node.getClientRects().length > 0);
+        if (nodes.length) {
+          const first = nodes[0], last = nodes[nodes.length - 1];
+          if (e.shiftKey && (document.activeElement === first || !nodes.includes(document.activeElement))) {
+            e.preventDefault(); last.focus(); return;
+          }
+          if (!e.shiftKey && (document.activeElement === last || !nodes.includes(document.activeElement))) {
+            e.preventDefault(); first.focus(); return;
+          }
+        }
+      }
+
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('searchInput').disabled)$('searchInput').focus();}
       if(e.key==='Escape'){
+        if ($('groupUploadModal').classList.contains('open')) {e.preventDefault();closeGroupUploadModal();return;}
+        if ($('filePermissionsModal').classList.contains('open')) {e.preventDefault();closeFilePermissions();return;}
+        if ($('addMemberModal').classList.contains('open')) {e.preventDefault();closeInviteCard();return;}
+        closeFilePreview();
         document.querySelectorAll('.modal-backdrop.open').forEach(m=>displayModal(m.id,false));
         document.querySelectorAll('.group-more-menu').forEach(m=>m.remove());
         closePeopleIsland({restoreFocus:true});closeAi();closeProfile();$('sidebar').classList.remove('open');

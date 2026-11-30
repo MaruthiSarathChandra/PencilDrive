@@ -1,21 +1,13 @@
 package com.vanam.pencildrive.controller;
 
 
-import com.vanam.pencildrive.domain.FilesMetadata;
-import com.vanam.pencildrive.domain.GroupMembers;
 import com.vanam.pencildrive.dto.*;
-import com.vanam.pencildrive.service.DriveFileService;
-import com.vanam.pencildrive.service.GroupMemberService;
-import com.vanam.pencildrive.service.GroupService;
-import com.vanam.pencildrive.service.UserService;
+import com.vanam.pencildrive.service.*;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Slice;
-import org.springframework.data.web.PageableDefault;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -53,15 +45,20 @@ public class DriverApiController {
     private final DriveFileService driveFileService;
     private final GroupService groupService;
     private final GroupMemberService groupMemberService;
-
+    private final FileViewAndDownloadService fileDownloadService;
+    private final GroupFilesService groupFilesService;
 
     public DriverApiController(DriveFileService driveFileService,
                                GroupService groupService,
-                               GroupMemberService groupMemberService) {
+                               GroupMemberService groupMemberService,
+                               FileViewAndDownloadService fileDownloadService,
+                               GroupFilesService groupFilesService) {
 
         this.driveFileService = driveFileService;
         this.groupService = groupService;
         this.groupMemberService = groupMemberService;
+        this.fileDownloadService = fileDownloadService;
+        this.groupFilesService = groupFilesService;
     }
 
 
@@ -121,16 +118,15 @@ public class DriverApiController {
 
     @PostMapping("/files/upload")
     public ResponseEntity<UploadFileResponse> upload(@RequestParam("file") MultipartFile file) {
-        return ResponseEntity.ok(driveFileService.uploadFile(file));
+        return ResponseEntity.ok(driveFileService.uploadFile(file, null, null));
     }
 
 
-    @GetMapping("/files/{file}")
-    public ResponseEntity<List<String>> getFile(@PathVariable String fileName) {
-
-        //Fake Code, Develop Code
-        List<String> array = new ArrayList<>();
-        return ResponseEntity.ok(array);
+    @GetMapping("/files/{publicFileId}")
+    public ResponseEntity<Resource> getFile(@PathVariable UUID publicFileId,
+                                            @RequestParam(value = "publicGroupId", required = false) UUID publicGroupId,
+                                            @RequestParam(defaultValue = "false") boolean download) {
+        return fileDownloadService.getFile(publicFileId, download, publicGroupId);
     }
 
     @GetMapping("/{publicGroupId}/group-members")
@@ -155,9 +151,39 @@ public class DriverApiController {
     }
 
     @GetMapping("/groups")
-    public ResponseEntity<List<GetGroups>> getGroups() {
-        return ResponseEntity.ok(groupService.getGroups());
+    public ResponseEntity<List<GetGroups>> getGroups(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int pageSize
+    ) {
+        return ResponseEntity.ok(groupService.getGroups(page, pageSize));
     }
+
+
+    @GetMapping("/groups/{publicGroupId}/files")
+    public ResponseEntity<Slice<FileResponse>> getGroupFiles(
+            @PathVariable UUID publicGroupId,
+            @RequestParam(defaultValue = "0") int page) {
+        return ResponseEntity.ok(groupFilesService.getGroupsFiles(publicGroupId,page));
+    }
+
+    @PutMapping("/groups/{publicGroupId}/files/{publicFileId}/permissions")
+    public ResponseEntity<Void> updateFilePermissons(@PathVariable(required = true) UUID publicGroupId,
+                                               @PathVariable(required = true) UUID publicFileId,
+                                               @RequestBody UpdatePermissionRequest permissionBits) {
+
+        groupFilesService.updateFilePermissions(publicGroupId, publicFileId, permissionBits.bits());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(
+            value = "/groups/{publicGroupId}/files/upload",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UploadFileResponse> uploadToGroup(@PathVariable UUID publicGroupId,
+                                                            @RequestParam("file") MultipartFile file,
+                                                            @RequestParam("permissionBits") Integer permissionBits) {
+        return ResponseEntity.ok(driveFileService.uploadFile(file, publicGroupId, permissionBits));
+    }
+
 
 }
 

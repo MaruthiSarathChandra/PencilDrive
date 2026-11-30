@@ -16,6 +16,10 @@ import com.vanam.pencildrive.security.CurrentUserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -126,7 +130,7 @@ public class GroupService {
             if(permissionService.shareFileWithGroup(
                     creationResult.group,
                     request.file(),
-                    owner.get()) == true) {
+                    owner.get(), 15)) {
 
                 return new CreateGroupResponse("Success",
                         new GroupResponse(creationResult.group.getPublicGroupId(), creationResult.group.getGroupName()),
@@ -152,8 +156,22 @@ public class GroupService {
                 );
     }
 
-    public List<GetGroups> getGroups() {
+    public List<GetGroups> getGroups(
+            int page,
+            int pageSize
+    ) {
+        //<--------------------> |Validate Required Page| <------------------------>
+        if (page < 0) {
+            throw new IllegalArgumentException("Page cannot be negative");
+        }
 
+        if (pageSize < 1 || pageSize > 100) {
+            throw new IllegalArgumentException(
+                    "Page size must be between 1 and 100"
+            );
+        }
+
+        //<--------------------> |Get Request User Credentials| <------------------------>
         String request = currentUserService.getCurrentUserEmail();
 
         if(request == null) {
@@ -164,7 +182,16 @@ public class GroupService {
         try {
             Map<UUID, GetGroups> getGroupsResponse = new HashMap<>();
 
-            groupsRepo.getGroupsJson(request).forEach(objects -> {
+            Pageable pageable = PageRequest.of(
+                    page,
+                    pageSize,
+                    Sort.by(
+                            Sort.Order.asc("createdAt"),
+                            Sort.Order.asc("id")
+                    )
+            );
+
+            groupsRepo.getGroupsJson(request, pageable).forEach(objects -> {
                Groups group = (Groups) objects[0];
                GroupMembers groupMembers = (GroupMembers) objects[1];
 
@@ -192,6 +219,10 @@ public class GroupService {
                     "Failed to deserialize groups", e
             );
         }
+    }
+
+    public Groups getGroups(UUID publicGroupId) {
+        return groupsRepo.findByPublicGroupId(publicGroupId).get();
     }
 
 

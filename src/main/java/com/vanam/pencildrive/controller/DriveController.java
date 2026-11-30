@@ -15,7 +15,7 @@ public class DriveController {
 
     @GetMapping("/drive")
     public String showDrive() {
-        return "PencilDrive_home_v2";
+        return "PencilDrive";
     }
 
 }
