@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 ## PencilDrive — Group Drive Foundation
 
 This development branch establishes PencilDrive's collaborative file-storage foundation using Java, Spring Boot, Spring Security, MySQL, and vanilla JavaScript.
