@@ -5,14 +5,21 @@ import com.vanam.pencildrive.domain.FileGroupPermissions;
 import com.vanam.pencildrive.domain.FilesMetadata;
 import com.vanam.pencildrive.domain.Groups;
 import com.vanam.pencildrive.domain.User;
+import com.vanam.pencildrive.dto.FileResponse;
 import com.vanam.pencildrive.enums.FileStatus;
 import com.vanam.pencildrive.repo.FileGroupPermissionsRepo;
 import com.vanam.pencildrive.repo.FileMetadataRepo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.data.web.SpringDataWebProperties;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -52,7 +59,7 @@ public class PermissionService {
 
 
     //<------------------------------------| Adding Existing File into the Group |------------------------------------>
-    public boolean shareFileWithGroup(Groups groupId, UUID file, User owner) {
+    public boolean shareFileWithGroup(Groups groupId, UUID file, User owner, Integer permissionBits) {
 
         /** 1. Check Whether File is Empty. */
         if(file == null) {
@@ -86,7 +93,7 @@ public class PermissionService {
                 FileGroupPermissions.Create(
                         verifiedFile.get(),
                         groupId,
-                        15,
+                        permissionBits,
                         owner
                 );
 
@@ -109,5 +116,44 @@ public class PermissionService {
 
     }
 
+
+    public Slice<FileResponse> getGroupFiles(UUID publicGroupId, String currentUser, int page) {
+
+        //<--------------------> |Defining Page Outline to inject in Sql Query| <------------------------>
+        Pageable pageable = PageRequest.of(
+                page,
+                50,
+                Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc( "id")
+                )
+        );
+
+        return fileGroupPermissionsRepo.findFilesByGroupId(publicGroupId, currentUser, pageable);
+    }
+
+    public boolean canRead(UUID publicGroupId, UUID publicFileId, String email) {
+        if(fileGroupPermissionsRepo.canRead(publicGroupId, publicFileId, email)) {
+            return true;
+        };
+        return false;
+    }
+
+    @Transactional
+    public boolean updateFilePermissions(UUID publicGroupId,
+                                         UUID publicFileId,
+                                         Integer permissionBits,String currentUserId) {
+
+        int response = fileGroupPermissionsRepo
+                .updatePermissionBitsByFileIdAndGroupId(
+                        publicGroupId,
+                        publicFileId,
+                        permissionBits,
+                        currentUserId);
+        if(response == 1) {
+            return true;
+        }
+        return false;
+    }
 
 }

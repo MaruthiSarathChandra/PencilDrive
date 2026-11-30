@@ -199,7 +199,10 @@ public class GroupMemberService {
         }
 
         if(!groupMemberRepo.existsByUserId_EmailAndGroupId(user, group.get())) {
-            throw new RuntimeException("{User|groupId} No Data Found");
+            //throw new RuntimeException("{User|groupId} No Data Found");
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You dont have access to this group");
         }
 
         //<--------------------> |Defining Page Outline to inject in Sql Query| <------------------------>

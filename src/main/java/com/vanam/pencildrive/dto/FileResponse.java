@@ -56,4 +56,20 @@ public record FileResponse(
                 file.getPublicId()
         );
     }
+
+    public FileResponse(String owner, FilesMetadata file) {
+        this(
+                null,
+                owner,
+                file.getId(),
+                file.getFileName(),
+                file.getStorageKey(),
+                file.getContentType(),
+                file.getSizeBytes(),
+                file.getStatus(),
+                file.getCreatedAt(),
+                file.getUpdatedAt(),
+                file.getPublicId()
+        );
+    }
 }

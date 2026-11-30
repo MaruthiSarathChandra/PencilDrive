@@ -1,8 +1,6 @@
 package com.vanam.pencildrive.service;
 import com.vanam.pencildrive.dto.StoredFile;
-import com.vanam.pencildrive.repo.FileMetadataRepo;
 import jakarta.annotation.PostConstruct;
-import org.apache.tomcat.util.http.fileupload.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +9,7 @@ import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.*;
@@ -25,7 +24,7 @@ import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
 
 
 /**
-    * This File Handles actual file Bytes.
+    * This File Handles actual file Bytes to STORE IN HardDrive.
 
     * "CRUD"    ->     Operations to upload file to s3 bucket
     *
@@ -70,9 +69,7 @@ public class FileStorageService {
      * */
     public StoredFile store(
             MultipartFile multipartFile,
-            String storageKey,
-            String contentType,
-            String originalName
+            String storageKey
     ) {
         Path target = resolveSafe(storageKey);
         Path temporary = resolveSafe(storageKey + ".part");
@@ -122,6 +119,19 @@ public class FileStorageService {
 
 
 
+    public InputStream retrieveFile(String storageKey) throws IOException {
+        Path basePath = resolveSafe(storageKey);
+
+
+        if (!Files.isRegularFile(basePath)) {
+            throw new SecurityException("Invalid file path:" + storageKey);
+        }
+
+        return Files.newInputStream(basePath, StandardOpenOption.READ);
+    }
+
+
+
 
 
     //<--------------------- 2. Read --------------------->
@@ -155,7 +165,7 @@ public class FileStorageService {
 
 
     public Path resolveSafe(String storageKey) {
-        Path resolved = rootPath.resolve(storageKey).normalize();
+        Path resolved = rootPath.resolve(storageKey).toAbsolutePath().normalize();
 
         if(!resolved.startsWith(rootPath)) {
             throw new IllegalStateException(

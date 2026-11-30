@@ -4,6 +4,8 @@ import com.vanam.pencildrive.domain.Groups;
 import com.vanam.pencildrive.dto.GetGroups;
 import com.vanam.pencildrive.enums.GroupRole;
 import jakarta.validation.constraints.Size;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -53,6 +55,6 @@ public interface GroupsRepo extends JpaRepository<Groups, Long> {
              AND member.userId.email = :email
        )
     """)
-    List<Object[]> getGroupsJson(@Param("email") String email);
+    Slice<Object[]> getGroupsJson(@Param("email") String email, Pageable pageable);
 
 }

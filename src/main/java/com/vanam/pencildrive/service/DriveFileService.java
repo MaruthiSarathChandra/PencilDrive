@@ -1,6 +1,7 @@
 package com.vanam.pencildrive.service;
 import com.vanam.pencildrive.CustomException.FileNotFoundException;
 import com.vanam.pencildrive.domain.FilesMetadata;
+import com.vanam.pencildrive.domain.Groups;
 import com.vanam.pencildrive.domain.User;
 import com.vanam.pencildrive.dto.FileResponse;
 import com.vanam.pencildrive.dto.MessageResponse;
@@ -23,6 +24,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
+import java.util.UUID;
 
 
 /*
@@ -45,24 +47,30 @@ public class DriveFileService {
     private final FileMetadataRepo fileMetadataRepo;
     private final CurrentUserService currentUserService;
     private final LoginRepo loginRepo;
+    private final PermissionService permissionService;
+    private final GroupService groupService;
 
     public DriveFileService(
             FileStorageService fileStorageService,
             FileMetadataRepo fileMetadataRepo,
             LoginRepo loginRepo,
             CurrentUserService currentUserService,
-            FileMetadataCommandService commandService
+            FileMetadataCommandService commandService,
+            PermissionService permissionService,
+            GroupService groupService
     ){
         this.fileStorageService = fileStorageService;
         this.fileMetadataRepo = fileMetadataRepo;
         this.loginRepo = loginRepo;
         this.currentUserService = currentUserService;
         this.commandService = commandService;
+        this.permissionService = permissionService;
+        this.groupService = groupService;
     }
 
     private static final Logger log = LoggerFactory.getLogger(DriveFileService.class);
     private static final int PAGE_SIZE = 50;
-    public UploadFileResponse uploadFile(MultipartFile file) {
+    public UploadFileResponse uploadFile(MultipartFile file, UUID publicGroupId, Integer permissionBits) {
 
         validateUpload(file);
 
@@ -81,8 +89,6 @@ public class DriveFileService {
 
         String originalName =
                 fileStorageService.normalizeOriginalName(file.getOriginalFilename());
-
-        //String contentType = fileStorageService.extractSafeExtenstion(originalName);
 
         String contentType =
                 file.getContentType() != null
@@ -105,9 +111,7 @@ public class DriveFileService {
         try{
             StoredFile storedFile = fileStorageService
                     .store( file,
-                            storageKey,
-                            contentType,
-                            originalName
+                            storageKey
                     );
 
             FilesMetadata completed =               // error
@@ -115,6 +119,14 @@ public class DriveFileService {
                             pending.getId(),
                             storedFile.checkSum()
                     );
+
+            if(!publicGroupId.equals(null)) {
+                boolean response = permissionService.shareFileWithGroup(
+                        groupService.getGroups(publicGroupId),
+                        completed.getPublicId(),
+                        owner.get(), permissionBits
+                );
+            }
 
             return new UploadFileResponse(
                     "File upload successfully",
@@ -219,9 +231,6 @@ public class DriveFileService {
         return FileResponse.from("Success", currentUserService.getCurrentUserEmail(), file);
     }
 
-
-
-
     private void validateUpload(MultipartFile file) {
 
         if(file == null || file.isEmpty()) {
@@ -236,9 +245,6 @@ public class DriveFileService {
         }
     }
 
-
-    
-
     private void deletePathQuietly(Path path) {
 
         try {
@@ -248,5 +254,7 @@ public class DriveFileService {
         }
     }
 
+
+    //method to retreive files from drive
 
 }

@@ -47,6 +47,8 @@ public interface FileMetadataRepo extends JpaRepository<FilesMetadata, Long> {
     );
     Optional<FilesMetadata> findByPublicIdAndOwnerIdAndStatus(UUID publicId, Long ownerId, FileStatus status);
 
+    Optional<FilesMetadata> findByPublicIdAndStatus(UUID publicId, FileStatus status);
+
 
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
