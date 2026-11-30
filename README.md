@@ -1,6 +1,3 @@
-[README.md](https://github.com/user-attachments/files/35589144/README.md)
-
-<img width="7104" height="7693" alt="diagram" src="https://github.com/user-attachments/assets/3139e462-a059-4cb2-bcae-3ecd130ce7ec" />
 # PencilDrive
 
 **A self-hosted cloud drive growing into a programmable personal workspace.**
@@ -465,3 +462,6 @@ PencilDrive remains a work in progress. Its current value is the foundation alre
 - **Next milestone:** Persistent folders and cross-account access verification
 
 *This README documents the history and intended architecture from development notes and reviewed artifacts. It is not an automatically generated audit of every class in the current repository. Update the API table, configuration instructions, and feature checkboxes whenever the implementation changes.*
+
+
+<img width="7104" height="7693" alt="diagram" src="https://github.com/user-attachments/assets/3139e462-a059-4cb2-bcae-3ecd130ce7ec" />
