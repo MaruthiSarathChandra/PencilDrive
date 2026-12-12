@@ -1,5 +1,5 @@
 
-name: PencilDrive CI
+name: PencilDrive CI & Security
 
 on:
   push:
@@ -7,38 +7,41 @@ on:
       - main
       - 'release/**'
       - 'feature/**'
-
   pull_request:
     branches:
       - main
       - 'release/**'
-
+      - 'feature/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: pencildrive-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-and-test:
-    name: Build and Test PencilDrive
-
+  build-test-codeql:
+    name: Java Build, Tests & CodeQL
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
-    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
 
     services:
       mysql:
         image: mysql:8.4
-
         env:
           MYSQL_ROOT_PASSWORD: ci-root-password
           MYSQL_DATABASE: filedrive_test
           MYSQL_USER: app
           MYSQL_PASSWORD: ci-test-password
-
         ports:
           - 3306:3306
-
         options: >-
           --health-cmd="mysqladmin ping"
           --health-interval=10s
@@ -49,28 +52,39 @@ jobs:
       SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/filedrive_test
       SPRING_DATASOURCE_USERNAME: app
       SPRING_DATASOURCE_PASSWORD: ci-test-password
-      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 10
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: '10'
       SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
-      JWT_SECRET: pencil-drive-ci-only-test-secret-012345678901234567890123456789
       PENCILDRIVE_STORAGE_LOCAL_PATH: /tmp/pencildrive-storage
       SPRING_KAFKA_LISTENER_AUTO_STARTUP: 'false'
 
     steps:
-      - name: Checkout PencilDrive source code
+      - name: Check out source
         uses: actions/checkout@v6
 
-      - name: Configure Java 21
+      - name: Set up Java 21 and cache Maven dependencies
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
 
-      - name: Prepare file storage
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+
+      - name: Prepare local storage for tests
         run: mkdir -p /tmp/pencildrive-storage
 
-      - name: Build, test and verify PencilDrive
-        run: mvn -B clean verify
+      - name: Generate an ephemeral JWT secret for CI
+        run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      - name: Build and run tests
+        run: mvn -B -ntp clean verify
+
+      - name: Analyze Java with CodeQL
+        uses: github/codeql-action/analyze@v4
 
       - name: Upload test reports
         if: always()
@@ -82,9 +96,50 @@ jobs:
           retention-days: 14
 
       - name: Upload application JAR
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: pencildrive-application
           path: target/*.jar
           if-no-files-found: error
           retention-days: 7
+
+  dependency-review:
+    name: PR Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Block newly introduced vulnerable dependencies
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+
+  source-security:
+    name: Trivy Secrets & Vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Scan repository
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: 'secret,vuln,misconfig'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '1'
+          format: table
