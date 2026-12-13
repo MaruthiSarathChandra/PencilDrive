@@ -122,6 +122,19 @@ jobs:
         with:
           fail-on-severity: high
 
+      - name: Diagnose dependency API access
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          curl -sS \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -w '\nHTTP status: %{http_code}\n' \
+            "https://api.github.com/repos/$REPO/dependency-graph/compare/$BASE_SHA...$HEAD_SHA"
+
   source-security:
     name: Trivy Secrets & Vulnerabilities
     runs-on: ubuntu-latest
