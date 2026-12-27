@@ -1,14 +1,16 @@
 package com.vanam.pencildrive.service;
 
 
-import com.vanam.pencildrive.domain.FileGroupPermissions;
-import com.vanam.pencildrive.domain.FilesMetadata;
-import com.vanam.pencildrive.domain.Groups;
-import com.vanam.pencildrive.domain.User;
+import com.vanam.pencildrive.domain.*;
 import com.vanam.pencildrive.dto.FileResponse;
 import com.vanam.pencildrive.enums.FileStatus;
+import com.vanam.pencildrive.enums.MemberStatus;
+import com.vanam.pencildrive.enums.PublicLinkStatus;
 import com.vanam.pencildrive.repo.FileGroupPermissionsRepo;
 import com.vanam.pencildrive.repo.FileMetadataRepo;
+import com.vanam.pencildrive.repo.FilesPermissionsRepo;
+import com.vanam.pencildrive.repo.PencilDrivePublicLinksReadersRepo;
+import org.apache.kafka.common.errors.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.data.web.SpringDataWebProperties;
@@ -18,9 +20,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.sql.SQLOutput;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -48,12 +53,18 @@ public class PermissionService {
     private static final Logger log = LoggerFactory.getLogger(PermissionService.class);
     private final FileMetadataRepo fileMetadataRepo;
     private final FileGroupPermissionsRepo fileGroupPermissionsRepo;
+    private final FilesPermissionsRepo filesPermissionsRepo;
+    private final PencilDrivePublicLinksReadersRepo pencilDrivePublicLinksReadersRepo;
     public PermissionService(
             FileMetadataRepo fileMetadataRepo,
-            FileGroupPermissionsRepo fileGroupPermissionsRepo
+            FileGroupPermissionsRepo fileGroupPermissionsRepo,
+            FilesPermissionsRepo filesPermissionsRepo,
+            PencilDrivePublicLinksReadersRepo pencilDrivePublicLinksReadersRepo
     ) {
         this.fileMetadataRepo = fileMetadataRepo;
         this.fileGroupPermissionsRepo = fileGroupPermissionsRepo;
+        this.filesPermissionsRepo = filesPermissionsRepo;
+        this.pencilDrivePublicLinksReadersRepo = pencilDrivePublicLinksReadersRepo;
     }
 
 
@@ -154,6 +165,72 @@ public class PermissionService {
             return true;
         }
         return false;
+    }
+
+
+
+    /*
+    * PostMapping -> from publicLinkService -> to permissionService
+    * */
+    public FilesPermissions createPublicLinkRecord(FilesMetadata file, User user, UUID link, Integer permissionBits) {
+        try {
+            FilesPermissions record = FilesPermissions.createRecord(file, user, link, permissionBits);
+            return filesPermissionsRepo.saveAndFlush(record);
+        } catch (Exception e ){
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, e.toString() + "Some thing Went wrong, Try agian....");
+        }
+    }
+
+
+    /*
+    * GetMapping
+    *   -> from publicLinkService
+    *       -> to permissionService
+    * */
+    public FilesPermissions getFileByLink(UUID publicId) {
+        Pageable pageable = PageRequest.of(
+                0,
+                10,
+                Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc("id")
+                )
+        );
+
+        return filesPermissionsRepo.findByPublicLinkAndPublicLinkStatus(publicId, PublicLinkStatus.ACTIVE)
+                .orElseThrow(()-> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Something went wrong, Try again......"));
+    }
+
+
+
+    public Slice<FileResponse> getSharedWithMe(String user, int page, int pageSize) {
+        // <---------------------------| 1.0  Pagination |--------------------------->|
+        Pageable pageable = PageRequest.of(
+                page,
+                pageSize,
+                Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc("id")
+                )
+        );
+
+        return pencilDrivePublicLinksReadersRepo.findBySharedWithUserAndMemberStatus(user, MemberStatus.ACTIVE, pageable);
+    }
+
+    /*
+    * @PatchMapping
+    *   -> From PublicLinkService
+    *       -> to PermissionService
+    * */
+    public int updatePublicLinkStatus(String email, UUID publicId) {
+        return filesPermissionsRepo.updatePublicLinkStatusByPublicLinkAndOwner(email, publicId, PublicLinkStatus.REVOKED);
+    }
+
+    public FilesPermissions getFilePublicId(UUID publicLinkId) {
+        return filesPermissionsRepo.findBypublicLink(publicLinkId)
+                .orElseThrow(() ->  new ResourceNotFoundException("Public link not found"));
     }
 
 }

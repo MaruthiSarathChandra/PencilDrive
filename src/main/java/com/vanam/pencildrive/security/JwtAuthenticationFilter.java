@@ -43,7 +43,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         //SecurityFilterChain
         if(authHeader != null && authHeader.startsWith("Bearer ")) {
             token = authHeader.substring(7);
-            System.out.println("token" + token);
+            //System.out.println("token" + token);
         } else {
             Cookie cookie = WebUtils.getCookie(request, "jwtToken");
 
@@ -62,13 +62,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if(jwtService.isTokenValid(token)) {
             String email = jwtService.extractEmail(token);
-            //System.out.println("token"+ email);
+
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                     email,
                     null,
                     Collections.emptyList()
             );
-            //Collections.emptyList()
+
+            String clientIp = extractClientIp(request);
+            authentication.setDetails(clientIp);
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -77,5 +79,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    private String extractClientIp(HttpServletRequest request) {
+        String xfHeader = request.getHeader("x-Forwarded-For");
+        if(xfHeader != null && !xfHeader.isEmpty()) {
+            return xfHeader.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
+    }
 }
 

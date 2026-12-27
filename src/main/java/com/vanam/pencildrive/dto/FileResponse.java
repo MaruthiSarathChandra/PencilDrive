@@ -5,6 +5,7 @@ import com.vanam.pencildrive.domain.FilesMetadata;
 import com.vanam.pencildrive.enums.FileStatus;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -71,5 +72,19 @@ public record FileResponse(
                 file.getUpdatedAt(),
                 file.getPublicId()
         );
+    }
+    public FileResponse(String owner, FilesMetadata file, UUID sharedPublicLink) {
+        this(null,
+                owner,
+                file.getId(),
+                file.getFileName(),
+                file.getStorageKey(),
+                file.getContentType(),
+                file.getSizeBytes(),
+                file.getStatus(),
+                file.getCreatedAt(),
+                file.getUpdatedAt(),
+                sharedPublicLink
+                );
     }
 }

@@ -38,30 +38,35 @@ public class FileViewAndDownloadService {
 
     public ResponseEntity<Resource> getFile(UUID publicFileId,
                                             boolean download,
-                                            UUID publicGroupId) {
+                                            UUID publicGroupId,
+                                            FilesMetadata filesMetadata) {
 
-         String currentUser = currentUserService.getCurrentUserEmail();
-         User cu = currentUserService.requireCurrentUserObject().get();
+        String currentUser = currentUserService.getCurrentUserEmail();
+        FilesMetadata file;
 
-        // 1. Verify file ownership and status
-        FilesMetadata file = fileMetadataRepo
-                .findByPublicIdAndStatus(
-                        publicFileId,
-                        FileStatus.READY)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "File not found"));
+        if(filesMetadata == null) {
+         // 1. Verify file ownership and status
+            file = fileMetadataRepo
+                    .findByPublicIdAndStatus(
+                            publicFileId,
+                            FileStatus.READY)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "File not found"));
 
-        boolean isOwner = currentUser.equals(file.getOwner().getEmail());
-        boolean canReadFromGroup = false;
+            boolean isOwner = currentUser.equals(file.getOwner().getEmail());
+            boolean canReadFromGroup = false;
 
-        if(publicGroupId != null) {
-            canReadFromGroup = permissionService.canRead(publicGroupId, publicFileId, currentUser);
-        }
-        if (isOwner == false && canReadFromGroup == false) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You are not authorized"
-            );
+            if (publicGroupId != null) {
+                canReadFromGroup = permissionService.canRead(publicGroupId, publicFileId, currentUser);
+            }
+            if (isOwner == false && canReadFromGroup == false) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "You are not authorized"
+                );
+            }
+        } else {
+            file = filesMetadata;
         }
 
 
