@@ -77,8 +77,12 @@ jobs:
       - name: Prepare local storage for tests
         run: mkdir -p /tmp/pencildrive-storage
 
-      - name: Generate an ephemeral JWT secret for CI
-        run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Generate ephemeral JWT and public-link encryption keys
+        shell: bash
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "APP_CRYPTO_ACTIVE_KEY_VERSION=v1" >> "$GITHUB_ENV"
+          echo "APP_CRYPTO_KEYS_V1=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
 
       - name: Build and run tests
         run: mvn -B -ntp clean verify
