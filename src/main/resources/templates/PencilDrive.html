@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta name="pencildrive-version" content="v7.13-multipart-fix" />
+    <meta name="pencildrive-version" content="v7.19-revoke-public-link" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="PencilDrive — cloud file management workspace" />
@@ -1713,6 +1713,19 @@ body.group-page .section {margin-top:19px}
     </form>
   </section>
 </div>
+<div class="modal-backdrop" id="publicLinkModal">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="publicLinkTitle" style="width:min(94vw,640px);">
+    <h2 id="publicLinkTitle">Share personal file</h2>
+    <p class="helper-text">Anyone with this link may gain access under the server's sharing policy. Treat it like a secret.</p>
+    <label for="generatedPublicLink">Public link</label>
+    <input id="generatedPublicLink" type="text" readonly style="width:100%;padding:12px;min-width:0;" autocomplete="off" />
+    <div class="modal-buttons">
+      <button class="secondary-button" type="button" data-close="publicLinkModal">Close</button>
+      <button class="secondary-button" type="button" id="revokePublicLinkModalAction" style="color:var(--danger);">Make private</button>
+      <button class="new-button modal-primary" type="button" id="copyGeneratedShareLink">Copy link</button>
+    </div>
+  </section>
+</div>
 <div class="modal-backdrop" id="fileActionModal"><section class="modal actions-modal" role="dialog" aria-modal="true" aria-labelledby="fileActionsTitle">
  <h2 id="fileActionsTitle">File actions</h2><p id="fileActionsDescription"></p>
  <div class="action-list">
@@ -1721,6 +1734,8 @@ body.group-page .section {margin-top:19px}
   <button class="action-line" id="organizeFileAction" type="button"><span>📂</span><div><strong>Add to group</strong><small>Requires server integration in this menu</small></div></button>
   <button class="action-line" id="moveFileAction" type="button"><span>⇄</span><div><strong>Move to folder</strong><small>Pending server folder API</small></div></button>
   <button class="action-line" id="starFileAction" type="button"><span>☆</span><div><strong>Star / Unstar</strong><small>Bookmark in this browser</small></div></button>
+  <button class="action-line" id="createPublicLinkAction" type="button"><span>🔗</span><div><strong>Get public link</strong><small>Personal files only · server-authorized</small></div></button>
+  <button class="action-line danger" id="revokePublicLinkAction" type="button" hidden><span>🔒</span><div><strong>Revoke public link · Make private</strong><small>Disable link access · file remains in My Drive</small></div></button>
   <button class="action-line" id="shareFileAction" type="button"><span>👥</span><div><strong>Create share group</strong><small>Send the file public ID to the create-group API</small></div></button>
   <button class="action-line group-permission-action" id="editGroupPermissionsAction" type="button" hidden><span>🛡</span><div><strong>Group file permissions</strong><small>Replace access for this group · file owner only</small></div></button>
   <button class="action-line" id="copyFileIdAction" type="button"><span>⎘</span><div><strong>Copy file ID</strong><small>Public UUID</small></div></button>
@@ -1854,6 +1869,7 @@ body.group-page .section {margin-top:19px}
 (() => {
   'use strict';
   const API = '/api/drive/data';
+  const SHARED_FILE_PATH = `${API}/shared/files`; // GET /shared/files/{publicFileId} relative to Drive API controller
   const PROFILE_URL = '/api/profile/1';
   const LOGIN_URL = '/api/login';
   const ROUTE_BASE = '/api/drive';
@@ -1872,6 +1888,7 @@ body.group-page .section {margin-top:19px}
   const $ = id => document.getElementById(id);
   const state = {
     files: [], filePage: 0, fileHasNext: false, activeFilter: 'all', ascending: false,
+    sharedFiles: [], sharedPage: 0, sharedHasNext: false, sharedBusy: false, sharedError: null,
     view: 'home', profile: null, groups: [], groupsLoaded: false, groupsLoading: false, groupsError: null, groupLoadPromise: null, activeGroupId: null,
     groupMembers: [], memberPage: 0, memberHasNext: false, activeFile: null,
     memberLoadedGroupId: null, memberLoadedPage: -1, memberLoadPromise: null, memberLoadKey: null,
@@ -2087,7 +2104,7 @@ body.group-page .section {margin-top:19px}
   }
   function filterAndSortFiles() {
     const query = $('searchInput').value.trim().toLowerCase();
-    return state.files.filter(f =>
+    return (state.view === 'shared' ? state.sharedFiles : state.files).filter(f =>
       (state.activeFilter === 'all' || fileKind(f) === state.activeFilter) &&
       String(f.fileName || '').toLowerCase().includes(query)
     ).sort((a, b) => {
@@ -2099,6 +2116,8 @@ body.group-page .section {margin-top:19px}
   function renderFiles() {
     const filtered = filterAndSortFiles();
     $('fileList').replaceChildren();
+    const isShared = state.view === 'shared';
+    const origin = isShared ? {sharedWithMe:true} : null;
     filtered.forEach(file => {
       const article = document.createElement('article');
       article.className = 'file-row';
@@ -2120,18 +2139,25 @@ body.group-page .section {margin-top:19px}
         const name = article.querySelector('.file-name strong');
         name.classList.add('file-preview-link');
         name.title = `Preview ${file.fileName || 'file'}`;
-        name.addEventListener('click', () => previewFile(file));
+        name.addEventListener('click', () => previewFile(file, origin));
       }
       const action = article.querySelector('button.row-action');
-      if (file.publicId) action.addEventListener('click', () => openFileActions(file));
+      if (file.publicId) action.addEventListener('click', () => openFileActions(file, origin));
       $('fileList').appendChild(article);
     });
-    $('resultCount').textContent = `${filtered.length} shown (page ${state.filePage + 1})`;
-    $('emptyState').textContent = state.files.length ? 'No files match these filters on this page.' : 'There are no files on this page.';
+    const page = isShared ? state.sharedPage : state.filePage;
+    const data = isShared ? state.sharedFiles : state.files;
+    const busyLoading = isShared ? state.sharedBusy : state.busyFileLoad;
+    const hasNext = isShared ? state.sharedHasNext : state.fileHasNext;
+    const error = isShared ? state.sharedError : null;
+    $('resultCount').textContent = error || `${filtered.length} shown (page ${page + 1})`;
+    $('emptyState').textContent = error || (data.length
+      ? 'No files match these filters on this page.'
+      : isShared ? 'No files have been shared with you yet.' : 'There are no files on this page.');
     $('emptyState').style.display = filtered.length ? 'none' : 'block';
-    $('previousPage').disabled = state.busyFileLoad || state.filePage === 0;
-    $('nextPage').disabled = state.busyFileLoad || !state.fileHasNext;
-    $('pageIndicator').textContent = `Page ${state.filePage + 1}`;
+    $('previousPage').disabled = busyLoading || page === 0;
+    $('nextPage').disabled = busyLoading || !hasNext;
+    $('pageIndicator').textContent = `Page ${page + 1}`;
     fillFileSelector();
   }
   async function loadFiles(page = 0) {
@@ -3441,6 +3467,12 @@ body.group-page .section {margin-top:19px}
     if (!GROUP_ID_RE.test(publicId)) {
       throw new Error('The file does not have a valid public UUID.');
     }
+    // Files shared to this account use the dedicated authorized retrieval endpoint.
+    // Do not use the owner's /files/{id} endpoint for incoming shares.
+    if (origin?.sharedWithMe || file?.__pencilDriveSharedWithMe) {
+      const params = download ? '?download=true' : '';
+      return `${SHARED_FILE_PATH}/${encodeURIComponent(publicId)}${params}`;
+    }
     // Prefer the explicit caller context; preserve context of a file returned by
     // GET /groups/{groupPublicId}/files even if a later UI handler omits origin.
     // My Drive objects are NEVER tagged, so they use the owner-only URL.
@@ -3495,12 +3527,16 @@ body.group-page .section {margin-top:19px}
     return docxRendererPromise;
   }
   function previewKind(mime, fileName = '') {
-    if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || (mime === 'application/octet-stream' && /\.docx$/i.test(fileName))) return 'docx';
-    if (mime === 'application/pdf') return 'pdf';
-    if (/^image\/(?:png|jpeg|gif|webp|bmp)$/.test(mime)) return 'image';
-    if (/^video\/(?:mp4|webm|ogg)$/.test(mime)) return 'video';
-    if (/^audio\/(?:mpeg|mp4|ogg|wav|webm|x-wav)$/.test(mime)) return 'audio';
-    if (mime === 'text/plain' || mime === 'text/csv' || mime === 'application/json' || mime === 'text/markdown' || mime === 'application/xml' || mime === 'text/xml') return 'text';
+    // Never infer active browser content from an HTML or SVG response.
+    if (mime === 'unsupported' || mime === 'text/html' || mime === 'image/svg+xml') return 'unsupported';
+    const generic = !mime || mime === 'application/octet-stream';
+    if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || (generic && /\.docx$/i.test(fileName))) return 'docx';
+    if (mime === 'application/pdf' || (generic && /\.pdf$/i.test(fileName))) return 'pdf';
+    if (/^image\/(?:png|jpeg|gif|webp|bmp)$/.test(mime) || (generic && /\.(?:png|jpe?g|gif|webp|bmp)$/i.test(fileName))) return 'image';
+    if (/^video\/(?:mp4|webm|ogg)$/.test(mime) || (generic && /\.(?:mp4|webm|ogv)$/i.test(fileName))) return 'video';
+    if (/^audio\/(?:mpeg|mp4|ogg|wav|webm|x-wav)$/.test(mime) || (generic && /\.(?:mp3|m4a|ogg|wav|webm)$/i.test(fileName))) return 'audio';
+    if (['text/plain','text/csv','application/json','text/markdown','application/xml','text/xml'].includes(mime) ||
+        (generic && /\.(?:txt|md|csv|json|xml|java|py|js|ts|css|sql|yml|yaml|log)$/i.test(fileName))) return 'text';
     return 'unsupported';
   }
   function previewMessage(title, message) {
@@ -3524,6 +3560,43 @@ body.group-page .section {margin-top:19px}
     previewObjectUrl = null;
     displayModal('filePreviewModal', false);
   }
+  function sharedFileRequestError(response, serverDetail = '') {
+    const status = Number(response.status);
+    if (status === 404) return `Shared file unavailable (HTTP 404). Check the shared-file controller route, or whether this file still exists and is shared with you.`;
+    if (status === 403) return `Access denied (HTTP 403). The server did not authorize this account to read the shared file.`;
+    if (status === 401) return 'Session expired. Please sign in again.';
+    if (status >= 500) return `Server error (HTTP ${status}) while reading the shared file.`;
+    return serverDetail || `Unable to retrieve shared file (HTTP ${status}).`;
+  }
+
+  async function readBinaryFileResponse(url, isShared, signal = undefined) {
+    const response = await fetch(url, {
+      method: 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: {Accept:'application/octet-stream, application/pdf, image/*, text/plain, */*'},
+      ...(signal ? {signal} : {})
+    });
+    if (response.status === 401 ||
+        (response.redirected && /\/login(?:\?|$)/.test(new URL(response.url).pathname))) {
+      window.location.replace(LOGIN_URL);
+      throw new Error('Session expired. Please sign in again.');
+    }
+    if (!response.ok) {
+      const type = (response.headers.get('content-type') || '').toLowerCase();
+      let detail = '';
+      if (type.includes('json')) {
+        try { detail = errorText(await response.json(), response.status); } catch (_) {}
+      }
+      throw new Error(isShared ? sharedFileRequestError(response, detail) : (detail || `File request failed (HTTP ${response.status}).`));
+    }
+    const type = (response.headers.get('content-type') || '').toLowerCase();
+    // A 200 HTML response is usually a login page or an incorrectly mapped controller.
+    if (type.includes('text/html') || type.includes('application/xhtml+xml'))
+      throw new Error('The file endpoint returned HTML instead of file bytes. Check its Spring Boot route and authentication behavior.');
+    if (type.includes('application/json') || type.includes('application/problem+json'))
+      throw new Error('The file endpoint returned JSON instead of file bytes. It must return ResponseEntity<Resource>.');
+    return response;
+  }
+
   async function previewFile(file, origin = null) {
     if (!file) return;
     if (file.status && file.status !== 'READY') return toast('The file is not READY for viewing.', true);
@@ -3533,18 +3606,14 @@ body.group-page .section {margin-top:19px}
     displayModal('fileActionModal', false);
     closeFilePreview();
     previewSelectedFile = file;
-    previewSelectedOrigin = origin || (file.__pencilDriveGroupPublicId
+    previewSelectedOrigin = origin || (file.__pencilDriveSharedWithMe ? {sharedWithMe:true} : null) || (file.__pencilDriveGroupPublicId
       ? {groupPublicId: file.__pencilDriveGroupPublicId} : null);
     $('filePreviewTitle').textContent = file.fileName || 'Untitled file';
-    $('filePreviewDescription').textContent = 'Opening from your secure PencilDrive storage';
+    $('filePreviewDescription').textContent = origin?.sharedWithMe || file.__pencilDriveSharedWithMe ? 'Shared with me · verifying access' : 'Opening from your secure PencilDrive storage';
     $('filePreviewMeta').textContent = `${formatBytes(file.sizeBytes)} · ${file.contentType || 'File'}`;
     displayModal('filePreviewModal', true);
-    const declaredMime = fileMime(file, '');
-    if (previewKind(declaredMime, file.fileName) === 'unsupported') {
-      previewMessage('No browser preview for this format', 'This document cannot be displayed natively in Chrome. Choose Download to open it in a compatible application.');
-      $('filePreviewDescription').textContent = 'Download available · preview unsupported';
-      return;
-    }
+    // Do not decide preview support using listing metadata alone: a Slice<FileResponse>
+    // may omit contentType. First retrieve the binary response and inspect its MIME type.
     previewMessage('Loading file', 'Checking permission and retrieving the file…');
     if (Number(file.sizeBytes || 0) > MAX_INLINE_PREVIEW_BYTES) {
       return previewMessage('Preview is too large', 'Files larger than 50 MB can be downloaded instead.');
@@ -3552,23 +3621,9 @@ body.group-page .section {margin-top:19px}
     const controller = new AbortController();
     previewAbortController = controller;
     try {
-      const response = await fetch(url, {method:'GET', credentials:'same-origin', cache:'no-store', headers:{Accept:'*/*'}, signal:controller.signal});
+      const isShared = Boolean(origin?.sharedWithMe || file.__pencilDriveSharedWithMe);
+      const response = await readBinaryFileResponse(url, isShared, controller.signal);
       if (controller !== previewAbortController) return;
-      if (response.status === 401 || (response.redirected && /\/login(?:\?|$)/.test(new URL(response.url).pathname))) {
-        window.location.replace(LOGIN_URL);
-        throw new Error('Your session expired. Please sign in again.');
-      }
-      if (!response.ok) {
-        let detail = `Could not open file (HTTP ${response.status}).`;
-        const type = response.headers.get('content-type') || '';
-        if (type.includes('json')) {
-          try { detail = errorText(await response.json(), response.status); } catch (_) {}
-        }
-        if ((response.status === 403 || response.status === 404) && (origin?.groupPublicId || origin?.groupId || file.__pencilDriveGroupPublicId)) {
-          detail = `This file is listed in the group, but its contents could not be opened (HTTP ${response.status}). Verify that FileDownloadService accepts publicGroupId, checks active membership and group-file READ access, and that the file is READY.`;
-        }
-        throw new Error(detail);
-      }
       const contentType = response.headers.get('content-type') || '';
       const mime = fileMime(file, contentType);
       const kind = previewKind(mime, file.fileName);
@@ -3616,7 +3671,8 @@ body.group-page .section {margin-top:19px}
         stage.replaceChildren(docxScroll);
       } else {
         // Use a known safe MIME; do not let arbitrary HTML/SVG execute in our origin.
-        const safeBlob = new Blob([blob], {type:mime});
+        const safeTypes = {pdf:'application/pdf', image: /\.(?:jpe?g)$/i.test(file.fileName||'') ? 'image/jpeg' : /\.png$/i.test(file.fileName||'') ? 'image/png' : /\.gif$/i.test(file.fileName||'') ? 'image/gif' : /\.webp$/i.test(file.fileName||'') ? 'image/webp' : mime, video:mime, audio:mime};
+        const safeBlob = new Blob([blob], {type: (mime === 'application/octet-stream' ? safeTypes[kind] : mime)});
         previewObjectUrl = URL.createObjectURL(safeBlob);
         let element;
         if (kind === 'pdf') {
@@ -3649,21 +3705,32 @@ body.group-page .section {margin-top:19px}
       }
     }
   }
-  function downloadFile(file, origin = null) {
+  async function downloadFile(file, origin = null) {
     let url;
     try { url = binaryFileUrl(file, origin, true); }
     catch (error) { return toast(error.message, true); }
     if (file.status && file.status !== 'READY') return toast('The file is not READY for download.', true);
-    // Native browser streaming; Spring validates the caller regardless of publicGroupId.
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = String(file.fileName || 'download').replace(/[\\/]/g, '_');
-    anchor.style.display = 'none';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
+    const filename = String(file.fileName || 'download').replace(/[\/]/g, '_');
+    const isShared = Boolean(origin?.sharedWithMe || file?.__pencilDriveSharedWithMe);
+    if (!isShared) {
+      // Preserve native streaming for personally owned and group-authorized files.
+      const anchor = document.createElement('a');
+      anchor.href = url; anchor.download = filename; anchor.style.display = 'none';
+      document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      return;
+    }
+    // Shared-file downloads use fetch to expose 403/404/500 instead of silently
+    // saving an HTML error/login page as a file.
+    try {
+      const response = await readBinaryFileResponse(url, true);
+      const data = await response.blob();
+      const objectUrl = URL.createObjectURL(data);
+      const anchor = document.createElement('a');
+      anchor.href = objectUrl; anchor.download = filename; anchor.style.display = 'none';
+      document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 15000);
+    } catch (error) { toast('Download failed: ' + error.message, true); }
   }
-
 
   function isFileOwner(file) {
     const owner = String(file?.owner || '').trim().toLowerCase();
@@ -3731,6 +3798,7 @@ body.group-page .section {margin-top:19px}
   }
 
   function openFileActions(file,origin=null) {
+    if (!origin && file?.__pencilDriveSharedWithMe) origin = {sharedWithMe:true};
     state.activeFile=file;state.activeFileOrigin=origin;
     const groupContext = origin?.groupPublicId || origin?.groupId;
     // Only a file opened from a group exposes the permission action.
@@ -3743,10 +3811,148 @@ body.group-page .section {margin-top:19px}
     $('removeFileFromGroupAction').disabled = true; // No unshare/removal API yet.
     $('previewFileAction').disabled=!file.publicId || (file.status && file.status!=='READY');
     $('downloadFileAction').disabled=!file.publicId || (file.status && file.status!=='READY');
+    const personalOwner = !origin && isFileOwner(file);
+    $('createPublicLinkAction').hidden = !personalOwner;
+    $('createPublicLinkAction').disabled = !file.publicId || (file.status && file.status !== 'READY');
+    $('revokePublicLinkAction').hidden = !personalOwner;
+    $('revokePublicLinkAction').disabled = !file.publicId || (file.status && file.status !== 'READY');
+    $('shareFileAction').hidden = Boolean(origin?.sharedWithMe);
+    $('removeFileFromGroupAction').hidden = !origin || Boolean(origin?.sharedWithMe);
     const starred=state.layout.stars.some(s=>s.fileId===file.publicId);
     $('starFileAction').querySelector('strong').textContent=starred?'Unstar (session only)':'Star (session only)';
     displayModal('fileActionModal',true);
   }
+  // PATCH revokes the share capability; it never deletes the stored file.
+  // The server MUST verify ownership and invalidate the token / persisted access.
+  function confirmRevokePublicLink() {
+    const file = state.activeFile;
+    if (!file || state.activeFileOrigin || !isFileOwner(file) ||
+        !GROUP_ID_RE.test(String(file.publicId || ''))) {
+      toast('Only the personal file owner can revoke a public link.', true);
+      return;
+    }
+    // Capture the file here so subsequent UI selection cannot change the PATCH target.
+    const publicId = String(file.publicId);
+    const fileName = String(file.fileName || 'Untitled file');
+    showActionConfirmation({
+      title: 'Make this file private?',
+      subject: fileName,
+      context: 'Revoke public sharing link',
+      description: 'Revoke the public link without deleting the file. The server must enforce that old links can no longer be used.',
+      confirmLabel: 'Revoke link',
+      busyLabel: 'Revoking…',
+      onConfirm: async () => {
+        const url = `${API}/shared/files/revoke/${encodeURIComponent(publicId)}`;
+        const response = await fetch(url, {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { Accept: 'application/json, text/plain, */*' }
+        });
+        if (response.status === 401 ||
+            (response.redirected && /\/login(?:\?|$)/.test(new URL(response.url).pathname))) {
+          window.location.replace(LOGIN_URL);
+          throw new Error('Session expired. Sign in again.');
+        }
+        if (!response.ok) {
+          const type = (response.headers.get('content-type') || '').toLowerCase();
+          const body = (await response.text()).slice(0, 500);
+          let message = `Revocation failed (HTTP ${response.status}).`;
+          if (type.includes('json')) {
+            try { message = errorText(JSON.parse(body), response.status); }
+            catch (_) { /* Keep the HTTP status if the error response is malformed. */ }
+          } else if (type.startsWith('text/plain') && body.trim()) {
+            message = body.trim();
+          }
+          throw new Error(message);
+        }
+        // Do not interpret a login page or unmatched-route HTML as a successful PATCH.
+        if ((response.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
+          throw new Error('Unexpected HTML response. Check the PATCH route and authentication.');
+        }
+        // Works for 200 JSON, 200 text, and 204 No Content.
+        $('generatedPublicLink').value = '';
+        displayModal('publicLinkModal', false);
+        displayModal('fileActionModal', false);
+        toast(`Public link revoked for ${fileName}. The file was not deleted.`);
+      }
+    });
+  }
+
+  // Public-link generation returns ResponseEntity<String> (plain text or a JSON string).
+  async function generatePersonalPublicLink() {
+    const file = state.activeFile;
+    if (!file || state.activeFileOrigin || !isFileOwner(file) ||
+        !GROUP_ID_RE.test(String(file.publicId || ''))) {
+      return toast('Public links are currently available only for your own personal files.', true);
+    }
+    const button = $('createPublicLinkAction');
+    busy(button, true, 'Creating link…');
+    try {
+      const response = await fetch(API + '/files/share/' + encodeURIComponent(file.publicId), {
+        method: 'GET', credentials: 'same-origin', cache: 'no-store',
+        headers: {Accept: 'text/plain, application/json'}
+      });
+      if (response.status === 401) {
+        window.location.replace(LOGIN_URL);
+        throw new Error('Please sign in again.');
+      }
+      const raw = (await response.text()).trim();
+      if (!response.ok) throw new Error('Cannot generate public link (HTTP ' + response.status + ').');
+      let link = raw;
+      if ((response.headers.get('content-type') || '').includes('json')) {
+        try {
+          const data = JSON.parse(raw);
+          link = typeof data === 'string' ? data : (data?.link || data?.url || '');
+        } catch (_) { throw new Error('Invalid JSON link response.'); }
+      }
+      if (typeof link !== 'string' || !link.trim()) throw new Error('Server returned an empty link.');
+      link = link.trim();
+      if (link.startsWith('/')) link = window.location.origin + link;
+      if (!/^https?:\/\//i.test(link)) throw new Error('The API must return an HTTP(S) URL.');
+      $('generatedPublicLink').value = link;
+      displayModal('fileActionModal', false);
+      displayModal('publicLinkModal', true);
+    } catch (error) { toast(error.message, true); }
+    finally { busy(button, false); }
+  }
+
+  // Only the authenticated user's server-authorized shared files are listed.
+  async function loadSharedFiles(page = 0) {
+    if (state.sharedBusy || !Number.isSafeInteger(page) || page < 0) return;
+    state.sharedBusy = true;
+    state.sharedError = null;
+    if (state.view === 'shared') {
+      $('resultCount').textContent = 'Loading shared files…';
+      $('previousPage').disabled = true;
+      $('nextPage').disabled = true;
+    }
+    try {
+      const data = await request(`${API}/files/sharedwithme?page=${page}&pageSize=10`);
+      if (!data || !Array.isArray(data.content))
+        throw new Error('Expected Slice<FileResponse> from sharedwithme.');
+      state.sharedFiles = data.content.map(file => ({
+        ...file, __pencilDriveSharedWithMe: true
+      }));
+      state.sharedPage = Number.isSafeInteger(data.number) ? data.number : page;
+      state.sharedHasNext = data.hasNext === true ||
+        (data.hasNext == null && data.last === false);
+    } catch (error) {
+      state.sharedError = error.message;
+      state.sharedFiles = [];
+      state.sharedHasNext = false;
+      if (state.view === 'shared') toast('Shared files: ' + error.message, true);
+    } finally {
+      state.sharedBusy = false;
+      if (state.view === 'shared') renderFiles();
+    }
+  }
+
+  function loadVisibleFilePage(page) {
+    if (state.view === 'shared') return loadSharedFiles(page);
+    return loadFiles(page);
+  }
+
   function showOther(view) {
     const root=$('otherViewContent');root.replaceChildren();
     if(view==='starred') {
@@ -3763,7 +3969,6 @@ body.group-page .section {margin-top:19px}
       return;
     }
     const descriptions={
-      shared:['Shared with me','The GET /files/sharedwithme endpoint is still a placeholder. This view needs real server-side sharing.'],
       trash:['Trash','File deletion and restore are not implemented. Removing a browser placement never deletes the source file.'],
       storage:['Storage usage',state.profile?`${formatBytes(state.profile.storageUsed)} of ${formatBytes(state.profile.storageLimit)} used (profile API).`:'Could not load storage details.']
     };
@@ -3775,20 +3980,21 @@ body.group-page .section {margin-top:19px}
     state.view=view;
     document.body.classList.toggle('group-page',view==='groups');
     $('quickSection').hidden=view!=='home';
-    $('filesSection').hidden=!['home','drive'].includes(view);
+    $('filesSection').hidden=!['home','drive','shared'].includes(view);
     $('groupsSection').hidden=view!=='groups';
-    $('otherSection').hidden=!['shared','starred','trash','storage'].includes(view);
+    $('otherSection').hidden=!['starred','trash','storage'].includes(view);
     const names={home:'home',drive:'my-drive',groups:'groups',shared:'shared',starred:'starred',trash:'trash',storage:'storage'};
     $('pageIdentity').textContent=`drive://${names[view]||view}`;
-    const isFiles=['home','drive'].includes(view);
+    const isFiles=['home','drive','shared'].includes(view);
     $('searchInput').disabled=!isFiles;
     $('searchInput').placeholder=isFiles?'Search files on the loaded page…':'Search in My Drive';
-    $('filesTitle').textContent=view==='drive'?'My Drive':'Recent files';
+    $('filesTitle').textContent = view === 'shared' ? 'Shared with me' : (view === 'drive' ? 'My Drive' : 'Recent files');
+    $('uploadButton').hidden = view === 'shared';
     const headers={
       home:['Your files, commands and ideas—under one roof.','A focused workspace for cloud storage and group collaboration.'],
       drive:['Your files, all in one place.','Files returned by your authenticated Spring Boot API.'],
       groups:['People, projects, everything together.','Create a group, enter its workspace and organize nested folders and files.'],
-      shared:['Shared with you.','Backend implementation is still pending.'],
+      shared:['Shared with you.','Files others have shared with your PencilDrive account.'],
       starred:['Your favorites at a glance.','Temporary session stars until server starring is available.'],
       trash:['Trash and recovery.','Server-side trash and restore are not available yet.'],
       storage:['Know your storage.','Storage usage from your authenticated account.']
@@ -3803,7 +4009,9 @@ body.group-page .section {margin-top:19px}
     }
     if (navigate) setAddress(view);
     if(!isFiles&&view!=='groups')showOther(view);
-    if(view==='drive')loadFiles(0);
+    if(view==='drive') loadFiles(0);
+    else if(view==='shared') loadSharedFiles(0);
+    else if(view==='home') renderFiles();
   }
   function openAi() { $('aiPanel').classList.add('open'); $('aiFab').style.display = 'none'; }
   function closeAi() { $('aiPanel').classList.remove('open'); $('aiFab').style.display = 'block'; }
@@ -3834,8 +4042,12 @@ body.group-page .section {margin-top:19px}
     $('sortButton').addEventListener('click',()=>{
       state.ascending=!state.ascending;$('sortButton').textContent=state.ascending?'Modified ↑':'Modified ↓';renderFiles();
     });
-    $('previousPage').addEventListener('click',()=>loadFiles(state.filePage-1));
-    $('nextPage').addEventListener('click',()=>loadFiles(state.filePage+1));
+    $('previousPage').addEventListener('click', () => loadVisibleFilePage(
+      state.view === 'shared' ? state.sharedPage - 1 : state.filePage - 1
+    ));
+    $('nextPage').addEventListener('click', () => loadVisibleFilePage(
+      state.view === 'shared' ? state.sharedPage + 1 : state.filePage + 1
+    ));
     $('previousMembers').addEventListener('click',()=>{
       const id=state.peopleGroupId||state.activeGroupId;
       if (!id || state.memberPage<=0) return;
@@ -3947,6 +4159,10 @@ body.group-page .section {margin-top:19px}
     $('filePermissionForm').addEventListener('submit', updateGroupFilePermissions);
     $('cancelFilePermissions').addEventListener('click',closeFilePermissions);
     $('copyFileIdAction').addEventListener('click',()=>state.activeFile?.publicId&&copyText(state.activeFile.publicId));
+    $('createPublicLinkAction').addEventListener('click',generatePersonalPublicLink);
+    $('revokePublicLinkAction').addEventListener('click',confirmRevokePublicLink);
+    $('revokePublicLinkModalAction').addEventListener('click',confirmRevokePublicLink);
+    $('copyGeneratedShareLink').addEventListener('click',()=>copyText($('generatedPublicLink').value));
     $('removeFileFromGroupAction').addEventListener('click',removeActivePlacement);
     $('shareFileAction').addEventListener('click',()=>{
       if(!state.activeFile?.publicId)return toast('File public ID not available.',true);

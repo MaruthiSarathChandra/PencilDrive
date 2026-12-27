@@ -1,6 +1,4 @@
 package com.vanam.pencildrive.controller;
-
-
 import com.vanam.pencildrive.dto.*;
 import com.vanam.pencildrive.service.*;
 import jakarta.validation.Valid;
@@ -18,8 +16,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/drive/data")
 public class DriverApiController {
-
-
 
     /**
      * 0. Profile {
@@ -47,18 +43,21 @@ public class DriverApiController {
     private final GroupMemberService groupMemberService;
     private final FileViewAndDownloadService fileDownloadService;
     private final GroupFilesService groupFilesService;
+    private final PublicLinkService publicLinkService;
 
     public DriverApiController(DriveFileService driveFileService,
                                GroupService groupService,
                                GroupMemberService groupMemberService,
                                FileViewAndDownloadService fileDownloadService,
-                               GroupFilesService groupFilesService) {
+                               GroupFilesService groupFilesService,
+                               PublicLinkService publicLinkService) {
 
         this.driveFileService = driveFileService;
         this.groupService = groupService;
         this.groupMemberService = groupMemberService;
         this.fileDownloadService = fileDownloadService;
         this.groupFilesService = groupFilesService;
+        this.publicLinkService = publicLinkService;
     }
 
 
@@ -79,14 +78,31 @@ public class DriverApiController {
     public ResponseEntity<Slice<FileResponse>> getMyDrive(@RequestParam(defaultValue = "0") int page) {
         return ResponseEntity.ok(driveFileService.getMyDriveFiles(page));
     }
+    @GetMapping("/files/share/{publicId}")
+    public ResponseEntity<String> getPublicLink(@PathVariable UUID publicId){
+        return ResponseEntity.ok(publicLinkService.generatePublicLink(publicId));
+    }
 
     @GetMapping("/files/sharedwithme")
-    public ResponseEntity<List<String>> getSharedWithMe() {
+    public ResponseEntity<Slice<FileResponse>> getSharedWithMe(@RequestParam(defaultValue = "0") int page,
+                                                        @RequestParam(defaultValue = "10") int pageSize) {
+        return ResponseEntity.ok(publicLinkService.getSharedWithMe(page, pageSize));
 
-        //Fake Code, Develop Code
-        List<String> array = new ArrayList<>();
-        return ResponseEntity.ok(array);
+    }
+    @GetMapping("/file/shared-link/{link}")
+    public ResponseEntity<Resource> getSharedLink(@PathVariable String link) {
+        return ResponseEntity.ok(publicLinkService.getFileByPublicLink(link).getBody());
+    }
 
+    @GetMapping("/shared/files/{publicId}")
+    public ResponseEntity<Resource> getSharedFile(@PathVariable UUID publicId) {
+        return publicLinkService.getSharedFile(publicId);
+    }
+
+    @PatchMapping("/shared/files/revoke/{publicId}")
+    public ResponseEntity<Void> revokePublicId(@PathVariable UUID publicId) {
+        System.out.println(publicLinkService.revokePublicLink(publicId));
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/files/starred")
@@ -126,7 +142,7 @@ public class DriverApiController {
     public ResponseEntity<Resource> getFile(@PathVariable UUID publicFileId,
                                             @RequestParam(value = "publicGroupId", required = false) UUID publicGroupId,
                                             @RequestParam(defaultValue = "false") boolean download) {
-        return fileDownloadService.getFile(publicFileId, download, publicGroupId);
+        return fileDownloadService.getFile(publicFileId, download, publicGroupId, null);
     }
 
     @GetMapping("/{publicGroupId}/group-members")
@@ -183,7 +199,5 @@ public class DriverApiController {
                                                             @RequestParam("permissionBits") Integer permissionBits) {
         return ResponseEntity.ok(driveFileService.uploadFile(file, publicGroupId, permissionBits));
     }
-
-
 }
 

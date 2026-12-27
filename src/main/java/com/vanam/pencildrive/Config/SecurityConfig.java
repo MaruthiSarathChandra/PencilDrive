@@ -36,9 +36,13 @@ public class SecurityConfig {
                         // Allow Spring to process internal error dispatches
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
-                        .requestMatchers("/api/auth/register",
+                        .requestMatchers(
+                                "/api/auth/register",
                                 "/api/auth/login",
-                                "/api/login", "/static/**").permitAll()
+                                "/api/login",
+                                "/static/**",
+                                "/api/drive/data/file/shared-link/**"
+                        ).permitAll()
                         .anyRequest().authenticated()
                 ).exceptionHandling(ex-> ex
                         .authenticationEntryPoint(((request, response, authException) -> {

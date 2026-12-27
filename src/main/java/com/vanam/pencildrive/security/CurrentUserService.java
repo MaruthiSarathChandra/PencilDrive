@@ -7,8 +7,10 @@ import org.springframework.security.authentication.AuthenticationCredentialsNotF
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
 import java.util.Optional;
 
 
@@ -46,6 +48,28 @@ public class CurrentUserService {
         return loginRepo
                 .findByEmail
                         (getCurrentUserEmail());
+    }
+
+    public String extractClientIp() {
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        if(authentication == null || !authentication.isAuthenticated()) {
+            log.warn("SECURITY_NO_AUTHENTICATION_IN_CONTEXT");
+            throw new AuthenticationCredentialsNotFoundException("Authentication Required");
+        }
+
+        Object details = authentication.getDetails();
+        if(details instanceof String ip) {
+            return ip;
+        }
+
+        if(details instanceof WebAuthenticationDetails webDetails) {
+            String ip = webDetails.getRemoteAddress();
+            return ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) ? "127.0.0.1" : ip;
+        }
+
+        return "UNKNOWN";
     }
 
 }
